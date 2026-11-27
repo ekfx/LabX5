@@ -1,0 +1,20 @@
+# LabX5 - Game Project
+After the LabX4, here I will start a game, trying to practice the knowledge from LabX4. In this README.md, I will 
+start to manage the scope, I have some plans now but it can change soon.
+
+## Scope
+A simple first person shooter, there are some basic elements that I wish to be in the game:
+1. A weapon, starting with a simple cannon.
+2. Some targets to shoot.
+3. A small room or house to walk inside.
+4. Life, armor and ammo.
+
+And, if everything go well:
+5. Some real weapon 3D model.
+6. Some cool textures.
+7. BOTS trying to kill you.
+
+After all of this, I will create more stuff but for now is it.
+
+## Artificial Intelligence Policy
+I will not use any type of AI to develop it, but forums, books and references to create.
