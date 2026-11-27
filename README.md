@@ -10,9 +10,9 @@ A simple first person shooter, there are some basic elements that I wish to be i
 4. Life, armor and ammo.
 
 And, if everything go well:
-5. Some real weapon 3D model.
-6. Some cool textures.
-7. BOTS trying to kill you.
+1. Some real weapon 3D model.
+2. Some cool textures.
+3. BOTS trying to kill you.
 
 After all of this, I will create more stuff but for now is it.
 
