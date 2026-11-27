@@ -96,7 +96,6 @@ namespace GL {
 class Shader {
 private:
   GLuint      id;    
-  ERR         log;
   std::string infoLog;
 
 public:
@@ -126,7 +125,6 @@ public:
   operator GLuint&() { return id; }
 
   const std::string& Info() noexcept { return infoLog; }
-  const ERR& Error()        noexcept { return log; }
 
   Shader& operator=(const Shader&) = delete;
   Shader(const Shader&) = delete;

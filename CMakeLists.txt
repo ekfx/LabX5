@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(LabX4 VERSION 1.7 LANGUAGES C CXX)
+project(LabX5 VERSION 1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,6 +12,7 @@ set(BUILD_SHARED_LIBS OFF)
 find_package(OpenGL REQUIRED)
 find_package(Threads REQUIRED)
 find_package(glm REQUIRED)
+find_package(assimp REQUIRED)
 if(WIN32)
   set(GLFW "${CMAKE_SOURCE_DIR}/third_party/lib/windows/libglfw3.a")
 else()
@@ -51,7 +52,7 @@ add_executable(${PROJECT_NAME}
     src/ShaderProgram.cpp
     src/Camera.cpp
     src/Display.cpp
-    src/Game.cpp
+    src/LabX5.cpp
     src/Image.cpp
     src/Keyboard.cpp
     src/Mouse.cpp

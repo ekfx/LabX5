@@ -67,7 +67,7 @@ void Application::Run() {
   Release();
 }
 
-float Application::AspectRatio() {
+float Application::GetAspectRatio() {
   return window_.GetAspect();
 }
 

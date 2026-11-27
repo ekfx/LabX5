@@ -39,7 +39,7 @@ public:
   void Run();
   void Close();
 
-  float AspectRatio();
+  float GetAspectRatio();
   GLFWwindow* GetWindow();
 
   virtual void Initialize() = 0;
