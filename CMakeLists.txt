@@ -1,33 +1,20 @@
+
 cmake_minimum_required(VERSION 3.15)
-project(LabX5 VERSION 1.0 LANGUAGES C CXX)
+project(LabX4 VERSION 1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(BUILD_SHARED_LIBS OFF)
 
 ################################################################################
-
-
-find_package(OpenGL REQUIRED)
-find_package(Threads REQUIRED)
-find_package(glm REQUIRED)
-find_package(assimp REQUIRED)
-if(WIN32)
-  set(GLFW "${CMAKE_SOURCE_DIR}/third_party/lib/windows/libglfw3.a")
-else()
-  find_package(glfw3 REQUIRED)
-endif()
+# Biblioteca local: GLAD
+################################################################################
+add_library(glad STATIC third_party/src/glad.c)
+target_include_directories(glad PUBLIC third_party/include)
 
 ################################################################################
-
-add_library(glad STATIC
-    third_party/src/glad.c
-)
-target_include_directories(glad PUBLIC
-    third_party/include
-)
-
+# Biblioteca local: ImGui
+################################################################################
 add_library(imgui STATIC
     third_party/src/imgui/imgui.cpp
     third_party/src/imgui/imgui_draw.cpp
@@ -41,23 +28,24 @@ target_include_directories(imgui PUBLIC
     third_party/include
     third_party/include/imgui
 )
-target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
 ################################################################################
-
+# Executável Principal
+################################################################################
+# Fast Fetch: Listando os arquivos explicitamente que vimos no seu log
 add_executable(${PROJECT_NAME}
-    src/Main.cpp
-    src/Application.cpp
-    src/Clock.cpp
-    src/ShaderProgram.cpp
-    src/Camera.cpp
-    src/Display.cpp
-    src/LabX5.cpp
-    src/Image.cpp
-    src/Keyboard.cpp
-    src/Mouse.cpp
-    src/Texture.cpp
-    src/Window.cpp
+  src/Application.cpp
+  src/Camera.cpp
+  src/Clock.cpp
+  src/Display.cpp
+  src/Image.cpp
+  src/Keyboard.cpp
+  src/LabX5.cpp
+  src/Main.cpp
+  src/Mouse.cpp
+  src/ShaderProgram.cpp
+  src/Texture.cpp
+  src/Window.cpp
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE
@@ -65,29 +53,33 @@ target_compile_options(${PROJECT_NAME} PRIVATE
     -Wextra
     -Wpedantic
     -O2
-    -freflection
     -fno-exceptions
+    -freflection
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE BEFORE
     include
     third_party/include
+    third_party/include/imgui
 )
+
+if(EXISTS "${CMAKE_SOURCE_DIR}/third_party/lib/libglfw3.a")
+  set(GLFW_LIBRARY "${CMAKE_SOURCE_DIR}/third_party/lib/libglfw3.a")
+else()
+  set(GLFW_LIBRARY glfw3)
+endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     glad
     imgui
-    glfw
-    glm::glm
-    assimp::assimp
-    OpenGL::GL
-    Threads::Threads
+    ${GLFW_LIBRARY}
+    opengl32
+    gdi32
+    winmm
 )
 
 if(WIN32)
   target_link_options(${PROJECT_NAME} PRIVATE
-        -static
-        -static-libgcc
-        -static-libstdc++
+        -static -static-libgcc -static-libstdc++
     )
 endif()
