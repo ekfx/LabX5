@@ -1,4 +1,3 @@
-
 cmake_minimum_required(VERSION 3.15)
 project(LabX4 VERSION 1.0 LANGUAGES C CXX)
 
@@ -6,15 +5,15 @@ set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-################################################################################
-# Biblioteca local: GLAD
-################################################################################
+find_package(OpenGL REQUIRED)
+find_package(Threads REQUIRED)
+find_package(glfw3 REQUIRED)
+find_package(glm REQUIRED)
+find_package(assimp REQUIRED)
+
 add_library(glad STATIC third_party/src/glad.c)
 target_include_directories(glad PUBLIC third_party/include)
 
-################################################################################
-# Biblioteca local: ImGui
-################################################################################
 add_library(imgui STATIC
     third_party/src/imgui/imgui.cpp
     third_party/src/imgui/imgui_draw.cpp
@@ -29,10 +28,6 @@ target_include_directories(imgui PUBLIC
     third_party/include/imgui
 )
 
-################################################################################
-# Executável Principal
-################################################################################
-# Fast Fetch: Listando os arquivos explicitamente que vimos no seu log
 add_executable(${PROJECT_NAME}
   src/Application.cpp
   src/Camera.cpp
@@ -63,16 +58,10 @@ target_include_directories(${PROJECT_NAME} PRIVATE BEFORE
     third_party/include/imgui
 )
 
-if(EXISTS "${CMAKE_SOURCE_DIR}/third_party/lib/libglfw3.a")
-  set(GLFW_LIBRARY "${CMAKE_SOURCE_DIR}/third_party/lib/libglfw3.a")
-else()
-  set(GLFW_LIBRARY glfw3)
-endif()
-
 target_link_libraries(${PROJECT_NAME} PRIVATE
     glad
     imgui
-    ${GLFW_LIBRARY}
+    glfw
     opengl32
     gdi32
     winmm
