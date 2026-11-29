@@ -17,10 +17,15 @@ And, if everything go well:
 After all of this, I will create more stuff but for now is it.
 
 ## Dependencies
-Since I came back to Windows, I organized into packages:
+Since I came back to Windows, I organized into packages with MSYS2:
 ```bash 
 pacman -S mingw-w64-ucrt-x86_64-glm mingw-w64-ucrt-x86_64-assimp mingw-w64-ucrt-x86_64-glfw mingw-w64-ucrt-x86_64-ninja
 ```
+The packages are:
+* GLM
+* Assimp
+* GLFW
+* Ninja
 
 ## Artificial Intelligence Policy
 I will not use any type of AI to develop it, but forums, books and references to create.
