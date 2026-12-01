@@ -25,14 +25,28 @@ void LabX5::InitShaders() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::InitBuffers() {
-  a_global.Bind();
-    b_global.Bind();
-    b_global.Data(sizeof(CUBE), CUBE, GL_STATIC_DRAW, 8);
-    b_global.Pointer(3, 0);
-    b_global.Pointer(3, 3);
-    b_global.Pointer(2, 6);
-  a_global.Unbind();
-    b_global.Unbind();
+  a_cube.Bind();
+    b_cube.Bind();
+    b_cube.Data(sizeof(CUBE), CUBE, GL_STATIC_DRAW, 8);
+    b_cube.Pointer(3, 0);
+    b_cube.Pointer(3, 3);
+    b_cube.Pointer(2, 6);
+  a_cube.Unbind();
+    b_cube.Unbind();
+
+  a_flat.Bind();
+    b_flat.Bind();
+    b_flat.Data(sizeof(FLAT), FLAT, GL_STATIC_DRAW, 8);
+    b_cube.Pointer(3, 0); // position
+    b_cube.Pointer(3, 3); // normal
+    b_cube.Pointer(2, 6); // uv
+
+    e_flat.SetTarget(GL_ELEMENT_ARRAY_BUFFER);
+    e_flat.Bind();
+    e_flat.Data(sizeof(e_FLAT), e_FLAT, GL_STATIC_DRAW);
+  a_flat.Unbind();
+    b_flat.Unbind();
+    e_flat.Unbind();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -42,9 +56,11 @@ void LabX5::InitBuffers() {
 
 void LabX5::InitTextures() {
   GL::Image img("assets/concrete.jpg");
-  Log::err(img.log);
+  if (img.log != ERR::SUCCESS) Log::err(img.log);
+  std::cout << (int)img.log << std::endl;
+
   t_floor.Generate(GL_TEXTURE_2D, GL_TEXTURE0, 0, img);
-  Log::err(t_floor.Log());
+  if (t_floor.Log() != ERR::SUCCESS) Log::err(t_floor.Log());
   u_texture_slot.value = t_floor.Slot();
 }
 
@@ -68,7 +84,14 @@ void LabX5::InitCardData() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::InitData() {
-  
+  c_player.InMove(UP, 0.8f);
+  c_player.Set(SPEED, player_speed);
+
+  for (int i = -40; i < 50; i++) {
+    for (int j = -40; j < 50; j++) {
+      p_floor.push_back(glm::vec3(i, 0.0f, j));
+    }
+  }
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -77,8 +100,10 @@ void LabX5::InitData() {
 
 void LabX5::Initialize() {
   glfwSetInputMode(GetWindow(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  glfwSwapInterval(0);
   InitShaders();
   InitBuffers();
+  InitTextures();
   InitCardData();
   InitData();
 }
@@ -98,6 +123,15 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
   if (keyboard.GetKey(GLFW_KEY_E))          {c_global.InMove(UP, frametime);}
   if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {c_global.SetSpeed(FASTER);} 
   else                                      {c_global.SetSpeed(DEFAULT);}
+
+  c_player.InCursor(mouse.GetPositionX(), mouse.GetPositionY()); 
+
+  if (keyboard.GetKey(GLFW_KEY_W))          {c_player.GetPosition() += (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;}
+  if (keyboard.GetKey(GLFW_KEY_A))          {c_player.InMove(LEFT, frametime); }
+  if (keyboard.GetKey(GLFW_KEY_S))          {c_player.GetPosition() -= (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;}  
+  if (keyboard.GetKey(GLFW_KEY_D))          {c_player.InMove(RIGHT, frametime);}
+  if (keyboard.GetKey(GLFW_KEY_X))          { player = !player; }
+
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -106,9 +140,16 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
 
 void LabX5::Processing(float frametime) {
   c_global.Update(GetAspectRatio());
-  u_view.value = c_global.GetView();
-  u_projection.value = c_global.GetProjection();
+  c_player.Update(GetAspectRatio());
+  if (player) {
+    u_view.value = c_player.GetView();
+    u_projection.value = c_player.GetProjection();
+  } else {
+    u_view.value = c_global.GetView();
+    u_projection.value = c_global.GetProjection();
+  }
   u_model.value = glm::mat4(1.0f);
+
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -118,16 +159,19 @@ void LabX5::Processing(float frametime) {
 void LabX5::Rendering() {
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-  a_global.Bind();
   s_global.Use();
+  a_cube.Bind();
   t_floor.Bind();
   t_floor.Activate();
   Log::err(s_global.SetUniform(u_view));
   Log::err(s_global.SetUniform(u_projection));
-  Log::err(s_global.SetUniform(u_model));
   Log::err(s_global.SetUniform(u_texture_slot));
-  glDrawArrays(GL_TRIANGLES, 0, 36);
-  a_global.Unbind();
+  for (auto& member : p_floor) {
+    u_model.value = glm::translate(glm::mat4(1.0f), member);
+    Log::err(s_global.SetUniform(u_model));
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+  }
+  a_cube.Unbind();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -135,10 +179,8 @@ void LabX5::Rendering() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::Release() {
-  a_global.Destroy();
-  b_global.Destroy();
+  a_cube.Destroy();
+  b_cube.Destroy();
   s_global.Destroy();
+  t_floor.Destroy();
 }
-
-
-

@@ -49,6 +49,7 @@ public:
          const float zfar = 500.0f);
   ~Camera();
 
+  void SetPosition(const glm::vec3& pos, const glm::vec3& target);
   void InMove(const int &direction, const float &frametime);
   void InCursor(const float &xpos = 1, const float &ypos = 1);
   void InScroll(const float &xoffset = 1, const float &yoffset = 1);

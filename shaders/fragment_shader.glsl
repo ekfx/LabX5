@@ -7,6 +7,6 @@ out vec4 FragColor;
 layout(location = 3) uniform sampler2D u_texture_slot;
 
 void main() {
-  vec4 Tex = texture(u_texture_slot, TexCoord);
-  FragColor = vec4(Tex.rgb, 1.0);
+  vec4 TexA = texture(u_texture_slot, TexCoord);
+  FragColor = vec4(TexA );
 }

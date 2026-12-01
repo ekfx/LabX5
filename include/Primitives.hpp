@@ -7,6 +7,18 @@
 // I made this file just to not pollute the
 // main file with cube data.
 
+inline float FLAT[] = {
+    // positions        // Normal         // uv
+     0.5f,  0.5f, 0.0f, 0.0f, 0.0f, 1.0f,  1.0f, 1.0f, // top right
+     0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f,  1.0f, 0.0f, // bottom right
+    -0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f,  0.0f, 0.0f, // bottom left
+    -0.5f,  0.5f, 0.0f, 0.0f, 0.0f, 1.0f,  0.0f, 1.0f, // top left 
+};
+inline unsigned int e_FLAT[] = {  // note that we start from 0!
+    0, 1, 3,   // first triangle
+    1, 2, 3    // second triangle
+};  
+
 inline float CUBE[] = {
     // X    Y      Z      NmX    NmY    NmZ   U     V
     -0.5f, -0.5f, -0.5f,  0.0f,  0.0f, -1.0f, 0.0f, 0.0f,     

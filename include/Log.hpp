@@ -26,6 +26,10 @@ public:
   inline static std::string file(const std::vector<std::string>& filters = {"All Files", "*"}, const std::string& default_path = pfd::path::home());
 };
 
+bool Log::isAvailable() {
+  return pfd::settings::available();
+}
+
 void Log::errf(const ERR& error_code, const std::string& info) {
   if (error_code != ERR::SUCCESS) {
   	std::string final_msg =

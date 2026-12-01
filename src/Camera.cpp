@@ -25,6 +25,18 @@ Camera::~Camera()
 {
 }
 
+void Camera::SetPosition(const glm::vec3& pos, const glm::vec3& target) {
+  position = pos;
+  glm::vec3 direction_t = glm::normalize(position - target);
+  glm::vec3 up_t = glm::vec3(0.0f, 1.0f, 0.0f);
+
+  // glm::cross cria um vetor perpendicular positiva a dois vetores
+  // glm::dot mede de 0 a 1 o quao paralelo está dois vetores;
+  right = glm::normalize(glm::cross(up_t, direction_t));
+  up = glm::normalize(glm::cross(direction_t, right));
+  front = glm::vec3(0.0f, 0.0f, -1.0f);
+}
+
 void Camera::InMove(const int &direction, const float &frametime)
 {
 
