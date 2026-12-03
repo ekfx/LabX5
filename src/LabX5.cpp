@@ -40,7 +40,6 @@ void LabX5::InitBuffers() {
     b_cube.Pointer(3, 0); // position
     b_cube.Pointer(3, 3); // normal
     b_cube.Pointer(2, 6); // uv
-
     e_flat.SetTarget(GL_ELEMENT_ARRAY_BUFFER);
     e_flat.Bind();
     e_flat.Data(sizeof(e_FLAT), e_FLAT, GL_STATIC_DRAW);
@@ -57,7 +56,6 @@ void LabX5::InitBuffers() {
 void LabX5::InitTextures() {
   GL::Image img("assets/concrete.jpg");
   if (img.log != ERR::SUCCESS) Log::err(img.log);
-  std::cout << (int)img.log << std::endl;
 
   t_floor.Generate(GL_TEXTURE_2D, GL_TEXTURE0, 0, img);
   if (t_floor.Log() != ERR::SUCCESS) Log::err(t_floor.Log());
@@ -84,12 +82,16 @@ void LabX5::InitCardData() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::InitData() {
-  c_player.InMove(UP, 0.8f);
+  while (c_player.GetPosition().y < PLAYER_HEIGHT) {
+    c_player.InMove(UP, 0.01f);
+  }
   c_player.Set(SPEED, player_speed);
+  player.head = c_player.GetPosition();
+  player.foot = c_player.GetPosition() - glm::vec3(0.0f, player.head.y - PLAYER_HEIGHT, 0.0f);
 
   for (int i = -40; i < 50; i++) {
     for (int j = -40; j < 50; j++) {
-      p_floor.push_back(glm::vec3(i, 0.0f, j));
+      p_floor.push_back(glm::vec3(i, FLOOR_HEIGHT, j));
     }
   }
 }
@@ -113,25 +115,46 @@ void LabX5::Initialize() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
-  c_global.InCursor(mouse.GetPositionX(), mouse.GetPositionY()); 
+  if (keyboard.GetKey(GLFW_KEY_P)) {
+    viewing = false;
+    playing = true;
+  }
 
-  if (keyboard.GetKey(GLFW_KEY_W))          {c_global.InMove(FORWARD, frametime);}
-  if (keyboard.GetKey(GLFW_KEY_A))          {c_global.InMove(LEFT, frametime); }
-  if (keyboard.GetKey(GLFW_KEY_S))          {c_global.InMove(BACKWARD, frametime);}
-  if (keyboard.GetKey(GLFW_KEY_D))          {c_global.InMove(RIGHT, frametime);}
-  if (keyboard.GetKey(GLFW_KEY_Q))          {c_global.InMove(DOWN, frametime);}
-  if (keyboard.GetKey(GLFW_KEY_E))          {c_global.InMove(UP, frametime);}
-  if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {c_global.SetSpeed(FASTER);} 
-  else                                      {c_global.SetSpeed(DEFAULT);}
+  if (keyboard.GetKey(GLFW_KEY_O)) {
+    viewing = true;
+    playing = false;
+  }
 
-  c_player.InCursor(mouse.GetPositionX(), mouse.GetPositionY()); 
+  if (viewing) {
+    c_global.InCursor(mouse.GetPositionX(), mouse.GetPositionY()); 
+    if (keyboard.GetKey(GLFW_KEY_W))          {c_global.InMove(FORWARD, frametime);}
+    if (keyboard.GetKey(GLFW_KEY_A))          {c_global.InMove(LEFT, frametime); }
+    if (keyboard.GetKey(GLFW_KEY_S))          {c_global.InMove(BACKWARD, frametime);}
+    if (keyboard.GetKey(GLFW_KEY_D))          {c_global.InMove(RIGHT, frametime);}
+    if (keyboard.GetKey(GLFW_KEY_Q))          {c_global.InMove(DOWN, frametime);}
+    if (keyboard.GetKey(GLFW_KEY_E))          {c_global.InMove(UP, frametime);}
+    if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {c_global.SetSpeed(FASTER);} 
+    else                                      {c_global.SetSpeed(DEFAULT);}
+  }
 
-  if (keyboard.GetKey(GLFW_KEY_W))          {c_player.GetPosition() += (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;}
-  if (keyboard.GetKey(GLFW_KEY_A))          {c_player.InMove(LEFT, frametime); }
-  if (keyboard.GetKey(GLFW_KEY_S))          {c_player.GetPosition() -= (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;}  
-  if (keyboard.GetKey(GLFW_KEY_D))          {c_player.InMove(RIGHT, frametime);}
-  if (keyboard.GetKey(GLFW_KEY_X))          { player = !player; }
-
+  if (playing) {
+    c_player.InCursor(mouse.GetPositionX(), mouse.GetPositionY()); 
+    if (keyboard.GetKey(GLFW_KEY_W))          {c_player.GetPosition() += (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;}
+    if (keyboard.GetKey(GLFW_KEY_A))          {c_player.InMove(LEFT, frametime); }
+    if (keyboard.GetKey(GLFW_KEY_S))          {c_player.GetPosition() -= (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;}  
+    if (keyboard.GetKey(GLFW_KEY_D))          {c_player.InMove(RIGHT, frametime);}
+    if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {
+      c_player.InCursor(mouse.GetPositionX() + sin(glfwGetTime()), mouse.GetPositionY() + sin(glfwGetTime()));
+      c_player.SetSpeed(FASTER);
+    } else {
+      c_player.SetSpeed(DEFAULT);
+    }
+    
+    if (keyboard.GetKey(GLFW_KEY_SPACE)) {
+      if (c_player.GetPosition().y - PLAYER_HEIGHT >= JUMP_MARGIN)
+        c_player.GetPosition().y += JUMP_POWER * frametime;
+    }
+  }
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -139,15 +162,25 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::Processing(float frametime) {
-  c_global.Update(GetAspectRatio());
-  c_player.Update(GetAspectRatio());
-  if (player) {
+  if (playing) {
+    c_player.Update(GetAspectRatio());
     u_view.value = c_player.GetView();
     u_projection.value = c_player.GetProjection();
-  } else {
+
+    player.head = c_player.GetPosition();
+    player.foot = c_player.GetPosition() - glm::vec3(0.0f, player.head.y - 1.5f, 0.0f);
+
+    if (player.foot.y >= FLOOR_HEIGHT + 0.1f) {
+      c_player.GetPosition().y += GRAVITY * frametime;
+    }
+  }
+
+  if (viewing) {
+    c_global.Update(GetAspectRatio());
     u_view.value = c_global.GetView();
     u_projection.value = c_global.GetProjection();
   }
+
   u_model.value = glm::mat4(1.0f);
 
 }

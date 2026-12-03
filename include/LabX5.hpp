@@ -21,6 +21,19 @@
   * p_ positions
 */
 
+// world
+constexpr float FLOOR_HEIGHT = 0.0f;
+constexpr float GRAVITY = 9.18f;
+
+// player
+constexpr float JUMP_MARGIN = 0.5f;
+constexpr float JUMP_POWER = 5.0f;
+constexpr float PLAYER_HEIGHT = 1.5f;
+
+struct Body {
+  glm::vec3 head, foot;
+};
+
 struct LabX5 : public Application {
   Camera                  c_global;
   GL::Shader              s_global;
@@ -37,8 +50,11 @@ struct LabX5 : public Application {
   GL::Constant<int>       u_texture_slot;
 
   Camera                  c_player;
-  bool                    player;
+  bool                    playing;
   float                   player_speed = 3.5f;
+  Body                    player;
+
+  bool                    viewing;
   GL::Texture             t_floor;
 
   std::vector<glm::vec3>  p_floor;
