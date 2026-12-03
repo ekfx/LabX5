@@ -89,11 +89,19 @@ void LabX5::InitData() {
   player.head = c_player.GetPosition();
   player.foot = c_player.GetPosition() - glm::vec3(0.0f, player.head.y - PLAYER_HEIGHT, 0.0f);
 
-  for (int i = -40; i < 50; i++) {
-    for (int j = -40; j < 50; j++) {
+  for (int i = WALL1; i < WALL2; i++) {
+    for (int j = WALL1; j < WALL2; j++) {
       p_floor.push_back(glm::vec3(i, FLOOR_HEIGHT, j));
     }
   }
+
+  Bullets.reserve(MAX_BULLETS);
+  for (size_t i = 0; i < MAX_BULLETS; i++) {
+    Bullets.push_back({});
+  }
+  
+  wall.pos = glm::vec3(0.0f);
+  wall.size = glm::vec3(10.0f);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -138,21 +146,53 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
   }
 
   if (playing) {
-    c_player.InCursor(mouse.GetPositionX(), mouse.GetPositionY()); 
-    if (keyboard.GetKey(GLFW_KEY_W))          {c_player.GetPosition() += (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;}
-    if (keyboard.GetKey(GLFW_KEY_A))          {c_player.InMove(LEFT, frametime); }
-    if (keyboard.GetKey(GLFW_KEY_S))          {c_player.GetPosition() -= (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;}  
-    if (keyboard.GetKey(GLFW_KEY_D))          {c_player.InMove(RIGHT, frametime);}
+    c_player.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 5.0f)) * 2.0f, mouse.GetPositionY() + cos(glfwGetTime() * 5.0f) * 2.0f);
+    
+    if (keyboard.GetKey(GLFW_KEY_W)){
+      c_player.GetPosition() += (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
+    }
+    if (keyboard.GetKey(GLFW_KEY_A)){
+      c_player.GetPosition() -= glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * player_speed * frametime;
+    }
+    if (keyboard.GetKey(GLFW_KEY_S)){
+      c_player.GetPosition() -= (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
+    } 
+    if (keyboard.GetKey(GLFW_KEY_D)){
+      c_player.GetPosition() += glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * player_speed * frametime;
+    }
+
     if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {
-      c_player.InCursor(mouse.GetPositionX() + sin(glfwGetTime()), mouse.GetPositionY() + sin(glfwGetTime()));
-      c_player.SetSpeed(FASTER);
+      c_player.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 20.0f)) * 5.0f, mouse.GetPositionY() + cos(glfwGetTime() * 20.0f) * 5.0f);
+      player_speed = PLAYER_FASTER;
     } else {
-      c_player.SetSpeed(DEFAULT);
+      player_speed = PLAYER_DEFAULT;
     }
     
     if (keyboard.GetKey(GLFW_KEY_SPACE)) {
-      if (c_player.GetPosition().y - PLAYER_HEIGHT >= JUMP_MARGIN)
-        c_player.GetPosition().y += JUMP_POWER * frametime;
+      if (c_player.GetPosition().y - PLAYER_HEIGHT <= JUMP_MARGIN && (glfwGetTime() - last_jump >= JUMP_INTERVAL)) {
+        jump_power += JUMP_INCREMENT;
+        last_jump = glfwGetTime();
+      }
+    }
+
+    if (mouse.GetButton(GLFW_MOUSE_BUTTON_LEFT) && (glfwGetTime() - last_fired >= FIRE_INTERVAL)) {
+      for (auto& b : Bullets) {
+        if (b.active == false) {
+          b.pos = c_player.GetPosition() - glm::vec3(0.0f, PLAYER_ARM, 0.0f);
+          b.dir = c_player.GetFront();
+          b.active = true;
+          last_fired = glfwGetTime();
+          break;
+        }
+      }
+
+  int i = 0;
+  int j = 0;
+  for (auto& b : Bullets) {
+    if (b.active) i++;
+    j++;
+  }
+  std::cout << "Actives: " << i  << "/" << j << std::endl;
     }
   }
 }
@@ -162,17 +202,42 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::Processing(float frametime) {
+  for (auto& b : Bullets) {
+    if (b.active) {
+      b.pos += b.dir * BULLET_SPEED * frametime;
+      if (isEqualPadding(b, wall)) {
+        std::cout << "Collide!\n";
+      }
+    }
+
+    if (b.pos.x >= WALL1 * -1.0f || b.pos.x <= WALL1 ||
+        b.pos.z <= WALL2 * -1.0f || b.pos.z >= WALL2 ||  
+        b.pos.y >= 100.0f        || b.pos.y <= 0.0f    ) {
+      b.active = false;
+    }
+  }
+
   if (playing) {
+    // updates all matrices
     c_player.Update(GetAspectRatio());
     u_view.value = c_player.GetView();
     u_projection.value = c_player.GetProjection();
 
+    // calculates head's and foot's player
     player.head = c_player.GetPosition();
-    player.foot = c_player.GetPosition() - glm::vec3(0.0f, player.head.y - 1.5f, 0.0f);
+    player.foot = c_player.GetPosition();
+    player.foot.y -= PLAYER_HEIGHT;
 
-    if (player.foot.y >= FLOOR_HEIGHT + 0.1f) {
-      c_player.GetPosition().y += GRAVITY * frametime;
+    // adds jump to position and gravity to jump power
+    c_player.GetPosition().y += jump_power * frametime;
+    if (jump_power > 0.0f) jump_power -= GRAVITY * frametime;
+
+    // adds gravity to player
+    if (player.foot.y >= FLOOR_HEIGHT) {
+      c_player.GetPosition().y -= GRAVITY * frametime;
     }
+
+    //std::cout << "HEAD:" << player.head.x << "x" << player.head.y << "x" << player.head.z << "_FOOT:" << player.foot.x << "x" << player.foot.y << "x" << player.foot.z << "_JUMP_POWER:" << jump_power << "\r";
   }
 
   if (viewing) {
@@ -201,6 +266,20 @@ void LabX5::Rendering() {
   Log::err(s_global.SetUniform(u_texture_slot));
   for (auto& member : p_floor) {
     u_model.value = glm::translate(glm::mat4(1.0f), member);
+    Log::err(s_global.SetUniform(u_model));
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+  }
+
+  u_model.value = glm::translate(glm::mat4(1.0f), wall.pos);
+  u_model.value = glm::scale(u_model.value, wall.size);
+  Log::err(s_global.SetUniform(u_model));
+  glDrawArrays(GL_TRIANGLES, 0, 36);
+
+
+  t_floor.Unbind();
+  for (auto& b : Bullets) {
+    u_model.value = glm::translate(glm::mat4(1.0f), b.pos);
+    u_model.value = glm::scale(u_model.value, glm::vec3(0.25f));
     Log::err(s_global.SetUniform(u_model));
     glDrawArrays(GL_TRIANGLES, 0, 36);
   }
