@@ -52,6 +52,7 @@ constexpr float FLOOR_HEIGHT = 0.0f;
 constexpr float GRAVITY = 9.18f;
 constexpr size_t MAX_OBJECTS = 64;
 constexpr float STAY_OUT_PADDING = 5.5f;
+constexpr float POOR_CULLING = 0.25f;
 
 // Glboa Light settings
 constexpr size_t U_POINTS_SIZE = 10;
@@ -87,8 +88,10 @@ struct entity3d {
   glm::vec3 dir;
   float life;
   bool active;
+  bool should_render;
   entity3d(glm::vec3 position_, glm::vec3 size_, glm::vec3 dir_, bool activated) : pos(position_), size(size_), dir(dir_), active(activated) {
     life = 100.0f;
+    should_render = true;
   }
   entity3d() {}
 };
@@ -96,10 +99,21 @@ struct entity3d {
 struct obj3d {
   glm::vec3 pos;
   glm::vec3 size;
-  obj3d(glm::vec3 position_, glm::vec3 size_) : pos(position_), size(size_) {}
+  bool should_render;
+  obj3d(glm::vec3 position_, glm::vec3 size_) : pos(position_), size(size_) {
+    should_render = true;
+  }
   obj3d() {}
 };
 
+struct spot3d {
+  glm::vec3 pos;
+  bool should_render;
+  spot3d(glm::vec3 position_) : pos(position_) {
+    should_render = true;
+  }
+  spot3d() {}
+};
 
 template<O3D T1, O3D T2>
 inline bool isEqualPadding(T1 a, T2 b) {
@@ -174,7 +188,7 @@ struct LabX5 : public Application {
   std::vector<entity3d>   Enemies;
 
   // Environment
-  std::vector<glm::vec3>  p_floor;
+  std::vector<spot3d>  p_floor;
   /// END GAME DATA
   //////////////////////////////////////
 

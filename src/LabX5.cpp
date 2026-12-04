@@ -162,8 +162,8 @@ void LabX5::InitCardData() {
   for (size_t i = 0; i < U_POINTS_SIZE; i++) {
     u_points[i].position.value = glm::vec3(r(mt), 15.0f, r(mt));
     u_points[i].ambient.value = glm::vec3(0.1f);
-    u_points[i].diffuse.value = glm::vec3(1.0f);
-    u_points[i].specular.value = glm::vec3(1.0f);
+    u_points[i].diffuse.value = glm::vec3(0.2f);
+    u_points[i].specular.value = glm::vec3(0.2f);
     u_points[i].constant.value = 1.0f;
     u_points[i].linear.value = 0.017f;
     u_points[i].quadratic.value = 0.014f;
@@ -203,7 +203,7 @@ void LabX5::InitData() {
 
   for (int i = WALL1; i < WALL2; i++) {
     for (int j = WALL1; j < WALL2; j++) {
-      p_floor.push_back(glm::vec3(i, FLOOR_HEIGHT, j));
+      p_floor.push_back({glm::vec3(i, FLOOR_HEIGHT, j)});
     }
   }
 
@@ -356,6 +356,14 @@ void LabX5::Processing(float frametime) {
     last_recharged = a-1;
   }
 
+  for (auto& s : p_floor) {
+    if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(s.pos - c_player.GetPosition())) <= POOR_CULLING) {
+       s.should_render = false;
+    } else {
+       s.should_render = true;
+    }
+  }
+
   //////////////////////////////////
   /// Enemies Processing
   for (auto& e : Enemies) {
@@ -366,6 +374,20 @@ void LabX5::Processing(float frametime) {
       for (auto& o : World) {
         if (isEqualPadding(e,o)) {
           e.dir *= -1.0f;
+        }
+
+        //// Poor culling
+        if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(e.pos - c_player.GetPosition())) <= POOR_CULLING) {
+          e.should_render = false;
+        } else {
+          e.should_render = true;
+        }
+
+        //// Poor culling
+        if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(o.pos - c_player.GetPosition())) <= POOR_CULLING) {
+          o.should_render = false;
+        } else {
+          o.should_render = true;
         }
       }
 
@@ -473,15 +495,19 @@ void LabX5::Rendering() {
   Log::err(s_global.SetUniform(u_model));
   glDrawArrays(GL_TRIANGLES, 0, 36);
 
+
+  // floor
   t_floor.Bind();
   t_floor.Activate();
   u_map.diffuse.value = u_map.specular.value = t_floor.Slot();
   u_map.shininess.value = 4.0f;
   Log::err(s_global.SetStructure(u_map));
   for (auto& member : p_floor) {
-    u_model.value = glm::translate(glm::mat4(1.0f), member);
-    Log::err(s_global.SetUniform(u_model));
-    glDrawArrays(GL_TRIANGLES, 0, 36);
+    if (member.should_render) {
+      u_model.value = glm::translate(glm::mat4(1.0f), member.pos);
+      Log::err(s_global.SetUniform(u_model));
+      glDrawArrays(GL_TRIANGLES, 0, 36);
+    }
   }
 
 
@@ -492,10 +518,12 @@ void LabX5::Rendering() {
   u_map.shininess.value = 4.0f;
   Log::err(s_global.SetStructure(u_map));
   for (auto& o : World) {
-    u_model.value = glm::translate(glm::mat4(1.0f), o.pos);
-    u_model.value = glm::scale(u_model.value, o.size * 2.0f);
-    Log::err(s_global.SetUniform(u_model));
-    glDrawArrays(GL_TRIANGLES, 0, 36);
+    if (o.should_render) {
+      u_model.value = glm::translate(glm::mat4(1.0f), o.pos);
+      u_model.value = glm::scale(u_model.value, o.size * 2.0f);
+      Log::err(s_global.SetUniform(u_model));
+      glDrawArrays(GL_TRIANGLES, 0, 36);
+    }
   }
 
   // rendering bullets
@@ -512,14 +540,7 @@ void LabX5::Rendering() {
       glDrawArrays(GL_TRIANGLES, 0, 36);
     }
   }
-
-  // Draw reticle
-  t_bullet.Unbind();
-  u_model.value = glm::translate(glm::mat4(1.0f), c_player.GetPosition() + c_player.GetFront());
-  u_model.value = glm::scale(u_model.value, glm::vec3(0.025f));
-  Log::err(s_global.SetUniform(u_model));
-  glDrawArrays(GL_TRIANGLES, 0, 36);
-
+ 
   // Rendering enemie
   t_enemie.Bind();
   t_enemie.Activate();
@@ -527,7 +548,7 @@ void LabX5::Rendering() {
   u_map.shininess.value = 16.0f;
   Log::err(s_global.SetStructure(u_map));
   for (auto& e : Enemies) {
-    if (e.active) {
+    if (e.active && e.should_render) {
       u_model.value = glm::translate(glm::mat4(1.0f), e.pos);
       u_model.value = glm::scale(u_model.value, e.size * 2.0f);
       Log::err(s_global.SetUniform(u_model));
@@ -555,6 +576,13 @@ void LabX5::Rendering() {
     Log::err(s_global.SetUniform(u_model));
     glDrawArrays(GL_TRIANGLES, 0, 36);
   }
+
+  // Draw reticle
+  u_model.value = glm::translate(glm::mat4(1.0f), c_player.GetPosition() + c_player.GetFront());
+  u_model.value = glm::scale(u_model.value, glm::vec3(0.005f));
+  Log::err(s_global.SetUniform(u_model));
+  glDrawArrays(GL_TRIANGLES, 0, 36);
+
 
   a_cube.Unbind();
 }
