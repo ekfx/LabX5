@@ -7,10 +7,11 @@
 namespace GL {
   // Change it as you want
   enum LOC : GLint {
-    MODEL         = 0,
-    VIEW          = 1,
-    PROJECTION    = 2,
+    MODEL           = 0,
+    VIEW            = 1,
+    PROJECTION      = 2,
 
-    TEXTURE_SLOT  = 3,
+    TEXTURE_SLOT    = 3,
+    VIEWER_POSITION = 4,
   };
 }

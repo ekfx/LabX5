@@ -32,20 +32,33 @@ constexpr float JUMP_MARGIN = 0.1f;
 constexpr float JUMP_INTERVAL = 0.25f;
 constexpr float JUMP_INCREMENT = 0.5f;
 constexpr float PLAYER_HEIGHT = 1.5f;
-constexpr float PLAYER_ARM = 0.3f;
+constexpr float PLAYER_ARM = 0.1f;
 constexpr float PLAYER_FASTER = 4.0f;
 constexpr float PLAYER_DEFAULT = 2.0f;
+constexpr float PLAYER_WIDTH = 1.0f;
 
 // Bullets
-constexpr size_t MAX_BULLETS = 1024;
+constexpr size_t MAX_BULLETS = 256;
 constexpr float BULLET_SPEED = 30.0f;
+constexpr float BULLET_DAMAGE = 10.0f;
 constexpr float FIRE_INTERVAL = 0.05f;
+constexpr float RECHARGE_INTERVAL = 1.5f;
+constexpr size_t MAGAZINE_SIZE = -1;
 
 // global settings
 constexpr long long WALL1 = -40;
 constexpr long long WALL2 = 50;
 constexpr float FLOOR_HEIGHT = 0.0f;
 constexpr float GRAVITY = 9.18f;
+constexpr size_t MAX_OBJECTS = 64;
+constexpr float STAY_OUT_PADDING = 5.5f;
+
+// Glboa Light settings
+constexpr size_t U_POINTS_SIZE = 10;
+
+// Enemies
+constexpr size_t MAX_ENEMIES = 64;
+// max values dont acts like constraints yet
 
 struct Body {
   glm::vec3 head, foot;
@@ -68,13 +81,25 @@ struct Bullet {
   }
 };
 
-struct obj3d {
+struct entity3d {
   glm::vec3 pos;
   glm::vec3 size;
   glm::vec3 dir;
-  obj3d(glm::vec3 position_, glm::vec3 size_, glm::vec3 dir_) : pos(position_), size(size_), dir(dir_) {}
+  float life;
+  bool active;
+  entity3d(glm::vec3 position_, glm::vec3 size_, glm::vec3 dir_, bool activated) : pos(position_), size(size_), dir(dir_), active(activated) {
+    life = 100.0f;
+  }
+  entity3d() {}
+};
+
+struct obj3d {
+  glm::vec3 pos;
+  glm::vec3 size;
+  obj3d(glm::vec3 position_, glm::vec3 size_) : pos(position_), size(size_) {}
   obj3d() {}
 };
+
 
 template<O3D T1, O3D T2>
 inline bool isEqualPadding(T1 a, T2 b) {
@@ -102,7 +127,18 @@ struct LabX5 : public Application {
   GL::Constant<glm::mat4> u_projection;
   GL::Constant<int>       u_texture_slot;
   GL::Texture             t_floor;
+  GL::Texture             t_wall;
+  GL::Texture             t_bullet;
+  GL::Texture             t_enemie;
+  GL::Texture             t_light;
+  GL::Texture             t_sky;
+  
+  GL::PointLight          u_points[U_POINTS_SIZE];
+  GL::SpotLight           u_flash;
+  GL::DirectionalLight    u_sun;
+  GL::LightingMap         u_map;
 
+  GL::Constant<glm::vec3> u_view_pos;
   /// END GRAPHICS DATA
   //////////////////////////////////////
 
@@ -121,13 +157,21 @@ struct LabX5 : public Application {
   bool                    playing;
   float                   player_speed;
   Body                    player;
+  entity3d                entity_player;
   int                     last_jump;
   float                   jump_power;
 
   // Bullets
-  std::vector<Bullet>     Bullets;
   float                   last_fired;
-  obj3d                   wall;
+  size_t                  fired_bullets;
+  float                   last_recharged;
+  std::vector<Bullet>     Bullets;
+
+  // World Objects
+  std::vector<obj3d>      World;
+
+  // Enemies
+  std::vector<entity3d>   Enemies;
 
   // Environment
   std::vector<glm::vec3>  p_floor;
