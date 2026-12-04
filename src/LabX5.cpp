@@ -257,7 +257,7 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
   }
 
   if (viewing) {
-    c_global.InCursor(mouse.GetPositionX(), mouse.GetPositionY()); 
+    if (mouse.GetButton(GLFW_MOUSE_BUTTON_RIGHT)) {c_global.InCursor(mouse.GetPositionX(), mouse.GetPositionY()); }
     if (keyboard.GetKey(GLFW_KEY_W))          {c_global.InMove(FORWARD, frametime);}
     if (keyboard.GetKey(GLFW_KEY_A))          {c_global.InMove(LEFT, frametime); }
     if (keyboard.GetKey(GLFW_KEY_S))          {c_global.InMove(BACKWARD, frametime);}
@@ -267,8 +267,7 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {c_global.SetSpeed(FASTER);} 
     else                                      {c_global.SetSpeed(DEFAULT);}
   }
-
-  if (playing) {
+  // if (playing) {}
     c_player.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 5.0f)) * 2.0f, mouse.GetPositionY() + cos(glfwGetTime() * 5.0f) * 2.0f);
     
     if (keyboard.GetKey(GLFW_KEY_W)){
@@ -319,7 +318,7 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
       }
       std::cout << "ACTIVE: " << j << "/" << Bullets.size() << std::endl;
     }
-  }
+  
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
