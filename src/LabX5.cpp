@@ -4,6 +4,21 @@
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
+void LabX5::InitInterface() {
+  hud.Start(GetWindow());
+  hud.SetDisplay([&](){
+    ImGui::Begin("HUD");
+      ImGui::Text("Life: %f", life);
+      ImGui::Text("Enemies: %d", (int)count);
+      ImGui::Text("Ammo: %d/%d", (int)MAGAZINE_SIZE - (int)fired_bullets, (int)MAGAZINE_SIZE);
+    ImGui::End();
+  }, 250, 250, 0, 0);
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
 void LabX5::InitShaders() {
   GL::ShaderObject Vertex(GL_VERTEX_SHADER, "shaders/vertex_shader.glsl");
   GL::ShaderObject Fragment(GL_FRAGMENT_SHADER, "shaders/fragment_shader.glsl");
@@ -46,6 +61,22 @@ void LabX5::InitBuffers() {
   a_flat.Unbind();
     b_flat.Unbind();
     e_flat.Unbind();
+
+  std::vector<glm::vec3> v_sphere;
+  i_sphere = GenerateSphere(v_sphere, 15, 15, glm::vec3(0.5f));
+  a_sphere.Bind();
+    b_sphere.Bind();
+    b_sphere.Data(sizeof(glm::vec3) * v_sphere.size(), &v_sphere[0], GL_STATIC_DRAW, 9);
+    b_sphere.Pointer(3, 0); // position
+    b_sphere.Pointer(3, 3); // Normal
+    b_sphere.Pointer(3, 6); // UV
+
+    e_sphere.SetTarget(GL_ELEMENT_ARRAY_BUFFER);
+    e_sphere.Bind();
+    e_sphere.Data(sizeof(i_sphere), &i_sphere[0], GL_STATIC_DRAW);
+  a_sphere.Unbind();
+    b_sphere.Unbind();
+    e_sphere.Unbind();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -79,7 +110,7 @@ void LabX5::InitTextures() {
   }
 
   {
-    GL::Image img("assets/concrete-black.jpg");
+    GL::Image img("assets/light.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
 
     t_bullet.Generate(GL_TEXTURE_2D, GL_TEXTURE2, 0, img);
@@ -88,7 +119,7 @@ void LabX5::InitTextures() {
   }
 
   {
-    GL::Image img("assets/bullet.png");
+    GL::Image img("assets/concrete-black.jpg");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
 
     t_enemie.Generate(GL_TEXTURE_2D, GL_TEXTURE3, 0, img);
@@ -106,7 +137,7 @@ void LabX5::InitTextures() {
   }
 
   {
-    GL::Image img("assets/light.png");
+    GL::Image img("assets/bullet.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
 
     t_sky.Generate(GL_TEXTURE_2D, GL_TEXTURE5, 0, img);
@@ -123,7 +154,7 @@ void LabX5::InitTextures() {
 void LabX5::InitCardData() {
   glEnable(GL_MULTISAMPLE);
   glEnable(GL_DEPTH_TEST);
-  glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 
   ///////////////////////////////////////////////////
   /// Creation
@@ -165,7 +196,7 @@ void LabX5::InitCardData() {
     u_points[i].diffuse.value = glm::vec3(0.2f);
     u_points[i].specular.value = glm::vec3(0.2f);
     u_points[i].constant.value = 1.0f;
-    u_points[i].linear.value = 0.017f;
+    u_points[i].linear.value = 0.17f;
     u_points[i].quadratic.value = 0.014f;
   }
 
@@ -175,17 +206,17 @@ void LabX5::InitCardData() {
   u_flash.diffuse.value = glm::vec3(1.0f);
   u_flash.specular.value = glm::vec3(1.0f);
   u_flash.constant.value = 1.0f;
-  u_flash.linear.value = 0.0017f;
-  u_flash.quadratic.value = 0.00014f; 
-  u_flash.cutOff.value = cos(glm::radians(12.5f));
-  u_flash.cutOff.value = cos(glm::radians(12.0f));
+  u_flash.linear.value = 0.14f;
+  u_flash.quadratic.value = 0.07f; 
+  u_flash.cutOff.value = 0.675;
+  u_flash.cutIn.value = 0.65;
 
   u_sun.direction.value = glm::vec3(0.0f, -1.0f, 0.0f);
   u_sun.ambient.value = glm::vec3(0.1f);
   u_sun.diffuse.value = glm::vec3(1.0f);
   u_sun.specular.value = glm::vec3(1.0f);
   u_sun.cutOff.value = cos(359.0f);
-  u_sun.cutOff.value = cos(359.0f);
+  u_sun.cutIn.value = cos(359.0f);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -197,9 +228,11 @@ void LabX5::InitData() {
     c_player.InMove(UP, 0.01f);
   }
   c_player.Set(SPEED, player_speed);
+  c_player.GetPosition() -= glm::vec3(1000.0f, 0.0f, 1000.0f);
   player.head = c_player.GetPosition();
   player.foot = c_player.GetPosition() - glm::vec3(0.0f, player.head.y - PLAYER_HEIGHT, 0.0f);
   entity_player.size = glm::vec3(PLAYER_WIDTH / 2);
+  life = PLAYER_MAX_LIFE;
 
   for (int i = WALL1; i < WALL2; i++) {
     for (int j = WALL1; j < WALL2; j++) {
@@ -214,13 +247,16 @@ void LabX5::InitData() {
   
   World.reserve(MAX_OBJECTS);
   World.push_back({glm::vec3(10.0f, 5.0f, 0.0f), glm::vec3(0.5f, 5.0f, 10.0f)});
-  World.push_back({glm::vec3(5.0f, 10.0f, 0.0f), glm::vec3(5.0f, 0.5f, 10.0f)});
+  World.push_back({glm::vec3(0.0f, 10.0f, 0.0f), glm::vec3(10.0f, 0.5f, 10.0f)});
   World.push_back({glm::vec3(-10.0f, 5.0f, 0.0f), glm::vec3(0.5f, 5.0f, 10.0f)});
   World.push_back({glm::vec3(0.0f, 5.0f, 10.0f), glm::vec3(10.0f, 5.0f, 0.5f)});
+  World.push_back({glm::vec3(2.0f, 5.0f, -10.0f), glm::vec3(2.0f, 5.0f, 0.5f)});
+  World.push_back({glm::vec3(7.0f, 5.0f, -10.0f), glm::vec3(2.0f, 5.0f, 0.5f)});
+  World.push_back({glm::vec3(-7.0f, 5.0f, -10.0f), glm::vec3(2.0f, 5.0f, 0.5f)});
 
   std::random_device rd{};
   std::mt19937 mt{rd()};
-  std::uniform_real_distribution<float> r(WALL1, WALL2);
+  std::uniform_real_distribution<float> r(WALL1 - 5.0f, WALL2 - 5.0f);
   Enemies.reserve(MAX_ENEMIES);
   for (size_t i = 0; i < MAX_ENEMIES; i++) {
     Enemies.push_back({glm::vec3(r(mt), 1.0f, r(mt)), glm::vec3(0.25f, 1.0f,0.25f), glm::vec3(sin(r(mt)), 0.0f, cos(r(mt))), true});
@@ -234,6 +270,7 @@ void LabX5::InitData() {
 void LabX5::Initialize() {
   glfwSetInputMode(GetWindow(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
   glfwSwapInterval(0);
+  InitInterface();
   InitShaders();
   InitBuffers();
   InitTextures();
@@ -247,6 +284,7 @@ void LabX5::Initialize() {
 
 void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
   if (keyboard.GetKey(GLFW_KEY_P)) {
+    c_player.GetPosition() *= glm::vec3(0.0f, 1.0f, 0.0f);
     viewing = false;
     playing = true;
   }
@@ -267,7 +305,7 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {c_global.SetSpeed(FASTER);} 
     else                                      {c_global.SetSpeed(DEFAULT);}
   }
-  // if (playing) {}
+  if (playing) {
     c_player.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 5.0f)) * 2.0f, mouse.GetPositionY() + cos(glfwGetTime() * 5.0f) * 2.0f);
     
     if (keyboard.GetKey(GLFW_KEY_W)){
@@ -284,7 +322,7 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     }
     if (keyboard.GetKey(GLFW_KEY_R)){
       last_recharged = glfwGetTime();
-    }
+    } 
 
     if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {
       c_player.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 20.0f)) * 5.0f, mouse.GetPositionY() + cos(glfwGetTime() * 20.0f) * 5.0f);
@@ -303,7 +341,7 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     if (mouse.GetButton(GLFW_MOUSE_BUTTON_LEFT) && (glfwGetTime() - last_fired >= FIRE_INTERVAL) && (glfwGetTime() - last_recharged >= RECHARGE_INTERVAL)) {
       for (auto& b : Bullets) {
         if (b.active == false) {
-          b.pos = c_player.GetPosition() - glm::vec3(0.0f, PLAYER_ARM, 0.0f);
+          b.pos = c_player.GetPosition() - glm::vec3(0.0f, PLAYER_ARM, 0.0f) + (c_player.GetFront() * 0.5f);
           b.dir = c_player.GetFront();
           b.active = true;
           last_fired = glfwGetTime();
@@ -311,14 +349,20 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
           break;
         }
       }
-
-      int j = 0;
-      for (int i = 0; i < Bullets.size(); i++) {
-        if (Bullets[i].active) j++;
-      }
-      std::cout << "ACTIVE: " << j << "/" << Bullets.size() << std::endl;
     }
-  
+
+    if (mouse.GetButton(GLFW_MOUSE_BUTTON_RIGHT)) {
+      if (zoom >= CAMERA_FOV_ZOOM) zoom -= CAMERA_FOV_ZOOM * 5.0f * frametime;
+      c_player.Set(FOV, zoom);
+      u_flash.cutOff.value = 0.35f;
+      u_flash.cutIn.value = 0.35f;
+    } else {
+      if (zoom < CAMERA_FOV) zoom += CAMERA_FOV * 5.0f * frametime;
+      c_player.Set(FOV, zoom);
+      u_flash.cutOff.value = 0.675f;
+      u_flash.cutIn.value = 0.65f;
+    }
+  }
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -326,7 +370,8 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::Processing(float frametime) {
-  std::cout << "POSITION: " << c_player.GetPosition().x << "x" << c_player.GetPosition().y << "x" << c_player.GetPosition().z << " - DIRECTION: " << c_player.GetFront().x << "x" << c_player.GetFront().y << "x" << c_player.GetFront().z << std::endl;
+
+  entity_player.pos = c_player.GetPosition();
 
   /////////////////////////////////////
   /// Bullets Processing
@@ -334,18 +379,32 @@ void LabX5::Processing(float frametime) {
     if (b.active) {
       // makes the bullet flies and check collision
       b.pos += b.dir * BULLET_SPEED * frametime;
+      b.dir *= 1.0f - (SPEED_MULTIPLIER * frametime);
       for (auto& o : World) {
         if (isEqualPadding(b,o)) {
           b.active = false;
         }
       }
+
+      if (glm::length(b.dir) <= 0.25f) {
+        b.active = false;
+      }
+
+      if(isEqualPadding(entity_player, b)) {
+        life -= BULLET_DAMAGE * PLAYER_ARMOR_DAMAGE_MULTIPLIER;
+      }
     }
+
+    b.pos.y -= GRAVITY * frametime * BULLET_ANTIGRAVITY;    
 
     // makes the bullet inactive if go out the bounds
     if (b.pos.x >= WALL1 * -1.0f || b.pos.x <= WALL1 ||
-        b.pos.z <= WALL2 * -1.0f || b.pos.z >= WALL2 ||  
-        b.pos.y >= 100.0f        || b.pos.y <= 0.0f    ) {
+        b.pos.z <= WALL2 * -1.0f || b.pos.z >= WALL2) {
       b.active = false;
+    }
+
+    if (b.pos.y >= MAX_HEIGHT || b.pos.y < CUBE_RADIUS) {
+      b.dir.y *= -1.0f;
     }
   }
 
@@ -356,23 +415,43 @@ void LabX5::Processing(float frametime) {
   }
 
   for (auto& s : p_floor) {
-    if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(s.pos - c_player.GetPosition())) <= POOR_CULLING) {
+    if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(s.pos - c_player.GetPosition())) <= POOR_CULLING && glm::distance(player.head, s.pos) > BACK_DRAW_DISTANCE) {
        s.should_render = false;
     } else {
        s.should_render = true;
     }
   }
 
+  std::random_device rd{};
+  std::mt19937 mt{rd()};
+  std::uniform_real_distribution<float> r(WALL1, WALL2);
+
   //////////////////////////////////
   /// Enemies Processing
+  count = 0;
   for (auto& e : Enemies) {
     if (e.active) {
+      count++;
+      // Enemy shoot
+      glm::vec3 enemy_dir = e.pos - c_player.GetPosition();
+      if (glm::dot(enemy_dir, e.dir) <= cos(ENEMY_FOV) && glm::distance(c_player.GetPosition(), e.pos) <= ENEMY_DISTANCE_ATTACK && glfwGetTime() - last_enemy_fire >= FIRE_INTERVAL) {
+        for (auto& b : Bullets) {
+          if (b.active == false) {
+            b.pos = e.pos - glm::vec3(0.0f, PLAYER_ARM, 0.0f) + e.dir;
+            b.dir = glm::normalize((c_player.GetPosition() - b.pos) * glm::vec3(1.0f, 0.25f, 1.0f));
+            b.active = true;
+            last_enemy_fire = glfwGetTime();
+            break;
+          }
+        }
+        e.dir = glm::normalize((c_player.GetPosition() - e.pos) * glm::vec3(1.0f, 0.25f, 1.0f));
+      }
 
       // makes walk and collision
-      e.pos += e.dir * player_speed * frametime;
+      e.pos += e.dir * ENEMY_SPEED * frametime;
       for (auto& o : World) {
         if (isEqualPadding(e,o)) {
-          e.dir *= -1.0f;
+          e.dir *= -0.8f;
         }
 
         //// Poor culling
@@ -384,16 +463,16 @@ void LabX5::Processing(float frametime) {
 
         //// Poor culling
         if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(o.pos - c_player.GetPosition())) <= POOR_CULLING) {
-          o.should_render = false;
+          //o.should_render = false;
         } else {
-          o.should_render = true;
+          //o.should_render = true;
         }
       }
 
       // inverse direction if collides
       if (e.pos.x >= WALL1 * -1.0f || e.pos.x <= WALL1 ||
         e.pos.z <= WALL2 * -1.0f || e.pos.z >= WALL2 ||  
-        e.pos.y >= 100.0f        || e.pos.y <= 0.0f) {
+        e.pos.y >= MAX_HEIGHT        || e.pos.y <= CUBE_RADIUS) {
           e.dir *= -1.0f;
       }
 
@@ -415,7 +494,6 @@ void LabX5::Processing(float frametime) {
   ///////////////////////////////////////
   /// Checks player 
   if (playing) {
-    entity_player.pos = c_player.GetPosition();
     for (auto& o : World) {
       if (isEqualPadding(entity_player,o)) {
         //c_player.GetPosition() -= (glm::abs(c_player.GetFront()) - c_player.GetRight()) * 1.8f * frametime;
@@ -426,6 +504,16 @@ void LabX5::Processing(float frametime) {
           c_player.GetPosition() += glm::vec3(-STAY_OUT_PADDING, STAY_OUT_PADDING, STAY_OUT_PADDING) * frametime;
         }
       }
+    }
+
+    if (c_player.GetPosition().x >= WALL1 * -1.0f || c_player.GetPosition().x <= WALL1 ||
+        c_player.GetPosition().z <= WALL2 * -1.0f || c_player.GetPosition().z >= WALL2 ||  
+        c_player.GetPosition().y >= 100.0f        || c_player.GetPosition().y < 0.0f    ) {
+      if (c_player.GetFront().x <= 0.0f) {
+        c_player.GetPosition() += glm::vec3(STAY_OUT_PADDING) * frametime;
+      } else {
+        c_player.GetPosition() += glm::vec3(-STAY_OUT_PADDING, STAY_OUT_PADDING, STAY_OUT_PADDING) * frametime;
+      }    
     }
 
     // updates all matrices
@@ -442,6 +530,11 @@ void LabX5::Processing(float frametime) {
     if (jump_power > 0.0f) {
       jump_power -= GRAVITY * frametime;
       c_player.GetPosition().y += jump_power * frametime;
+    }
+
+    if (life <= 0.0f) {
+      c_player.GetPosition() *= glm::vec3(0.0f, 1.0f, 0.0f);
+      life = PLAYER_MAX_LIFE;
     }
 
     // adds gravity to player
@@ -463,7 +556,7 @@ void LabX5::Processing(float frametime) {
 
   u_model.value = glm::mat4(1.0f);
   u_flash.position.value = c_player.GetPosition();
-  u_flash.direction.value = c_player.GetFront();
+  u_flash.direction.value = c_player.GetFront() + glm::vec3(0.0f, glm::abs((float)sin(glfwGetTime()) * 15.0f * frametime), 0.0f);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -524,21 +617,6 @@ void LabX5::Rendering() {
       glDrawArrays(GL_TRIANGLES, 0, 36);
     }
   }
-
-  // rendering bullets
-  t_bullet.Bind();
-  t_bullet.Activate();
-  u_map.diffuse.value = u_map.specular.value = t_bullet.Slot();
-  u_map.shininess.value = 64.0f;
-  Log::err(s_global.SetStructure(u_map));
-  for (auto& b : Bullets) {
-    if (b.active) {
-      u_model.value = glm::translate(glm::mat4(1.0f), b.pos);
-      u_model.value = glm::scale(u_model.value, glm::vec3(0.05f));
-      Log::err(s_global.SetUniform(u_model));
-      glDrawArrays(GL_TRIANGLES, 0, 36);
-    }
-  }
  
   // Rendering enemie
   t_enemie.Bind();
@@ -582,8 +660,26 @@ void LabX5::Rendering() {
   Log::err(s_global.SetUniform(u_model));
   glDrawArrays(GL_TRIANGLES, 0, 36);
 
-
   a_cube.Unbind();
+
+  a_sphere.Bind();
+  // rendering bullets
+  t_bullet.Bind();
+  t_bullet.Activate();
+  u_map.diffuse.value = u_map.specular.value = t_bullet.Slot();
+  u_map.shininess.value = 64.0f;
+  Log::err(s_global.SetStructure(u_map));
+  for (auto& b : Bullets) {
+    if (b.active) {
+      u_model.value = glm::translate(glm::mat4(1.0f), b.pos);
+      u_model.value = glm::scale(u_model.value, glm::vec3(0.15f));
+      Log::err(s_global.SetUniform(u_model));
+      glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);
+    }
+  }
+  a_sphere.Unbind();
+
+  hud.Run();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////

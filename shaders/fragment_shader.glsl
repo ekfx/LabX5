@@ -27,11 +27,11 @@ void main() {
   map.shininess = u_map.shininess;
 
   dir = calculate_directions(vec4(u_sun.direction, 0.0), frag_pos, u_view_pos, normal);
-  //final_color += directional_light(u_sun, map, dir);
+  final_color += directional_light(u_sun, map, dir);
 
   for (int i = 0; i < U_POINTS_SIZE; i++) {
     dir = calculate_directions(vec4(u_points[i].position, 1.0), frag_pos, u_view_pos, normal);
-    //final_color += point_light(u_points[i], map, dir);
+    final_color += point_light(u_points[i], map, dir);
   }
 
   dir = calculate_directions(vec4(u_flash.position, 1.0), frag_pos, u_view_pos, normal);

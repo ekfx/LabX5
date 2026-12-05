@@ -33,7 +33,7 @@ void KeyboardCallback(GLFWwindow* wnd, int key, int scancode, int action, int mo
 Application::Application() {
   window_.Initialize(460);
   glfwWindowHint(GLFW_SAMPLES, 4);
-  window_.Create("Window", 800, 600, nullptr, nullptr);
+  window_.Create("Window", 1366, 768, nullptr, nullptr);
   glfwSetCursorPosCallback(window_, CursorPositionCallback);
   glfwSetMouseButtonCallback(window_, CursorButtonsCallback);
   glfwSetKeyCallback(window_, KeyboardCallback);

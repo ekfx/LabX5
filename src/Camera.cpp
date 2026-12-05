@@ -175,6 +175,11 @@ glm::vec3 &Camera::GetUp()
   return up;
 }
 
+float Camera::GetFOV()
+{
+  return fov;
+}
+
 void Camera::Update(const float &aspect_ratio)
 {
   proj = glm::perspective(glm::radians(fov), aspect_ratio, zNear, zFar);

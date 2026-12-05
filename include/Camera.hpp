@@ -66,4 +66,5 @@ public:
   glm::vec3 &GetFront();
   glm::vec3 &GetRight();
   glm::vec3 &GetUp();
+  float GetFOV();
 };
