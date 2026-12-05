@@ -21,11 +21,39 @@
   * p_ positions
 */
 
-template<class T>
-concept O3D = requires (T t) {
-  {t.pos};
-  {t.size};
+enum ACTORS : uint16_t {
+  BULLET,
+  OBJECT,
+  ENEMY
 };
+
+struct StructOfArrays {
+  std::vector<glm::vec3> position;
+  std::vector<glm::vec3> direction;
+  std::vector<glm::vec3> size;
+  std::vector<int16_t>   life;
+  std::vector<float>     speed;
+  std::vector<uint16_t>  type;
+  std::vector<bool>      should_render;
+  std::vector<bool>      active;  // first verify it, if false, continue.
+  
+  void resize(int count) {
+    position.resize(count);
+    direction.resize(count);
+    size.resize(count);
+    life.resize(count);
+    speed.resize(count);
+    type.resize(count);
+    should_render.resize(count);
+    active.resize(count);
+  }
+};
+
+// Numbers of:
+constexpr int NUMBER_OF_ENEMIES = 64;
+constexpr int NUMBER_OF_OBJECTS = 64; 
+constexpr int NUMBER_OF_BULLETS = 256;
+constexpr int NUMBER_OF_TOTAL = NUMBER_OF_ENEMIES + NUMBER_OF_OBJECTS + NUMBER_OF_BULLETS;
 
 // player
 constexpr float JUMP_MARGIN = 0.1f;
@@ -59,6 +87,8 @@ constexpr size_t U_POINTS_SIZE = 10;
 
 // Enemies
 constexpr size_t MAX_ENEMIES = 64;
+constexpr float  ENEMY_SPEED = 2.0f;
+constexpr float ENEMY_LIFE_MAX = 100.0f;
 // max values dont acts like constraints yet
 
 struct Body {
@@ -115,6 +145,12 @@ struct spot3d {
   spot3d() {}
 };
 
+template<class T>
+concept O3D = requires (T t) {
+  {t.pos};
+  {t.size};
+};
+
 template<O3D T1, O3D T2>
 inline bool isEqualPadding(T1 a, T2 b) {
  return ((((a.pos.x + a.size.x) >= (b.pos.x - b.size.x)) &&
@@ -123,6 +159,15 @@ inline bool isEqualPadding(T1 a, T2 b) {
          (((a.pos.x - a.size.x) <= (b.pos.x + b.size.x)) &&
          ((a.pos.y - a.size.y) <= (b.pos.y + b.size.y)) &&
          ((a.pos.z - a.size.z) <= (b.pos.z + b.size.z))));
+}
+
+inline bool isEqualPadding(glm::vec3 a_pos, glm::vec3 a_size, glm::vec3 b_pos, glm::vec3 b_size) {
+ return ((((a_pos.x + a_size.x) >= (b_pos.x - b_size.x)) &&
+         ((a_pos.y + a_size.y) >= (b_pos.y - b_size.y)) &&
+         ((a_pos.z + a_size.z) >= (b_pos.z - b_size.z))) &&
+         (((a_pos.x - a_size.x) <= (b_pos.x + b_size.x)) &&
+         ((a_pos.y - a_size.y) <= (b_pos.y + b_size.y)) &&
+         ((a_pos.z - a_size.z) <= (b_pos.z + b_size.z))));
 }
 
 struct LabX5 : public Application {
@@ -186,6 +231,9 @@ struct LabX5 : public Application {
 
   // Enemies
   std::vector<entity3d>   Enemies;
+
+  // SoA
+  StructOfArrays GameData;
 
   // Environment
   std::vector<spot3d>  p_floor;

@@ -225,6 +225,44 @@ void LabX5::InitData() {
   for (size_t i = 0; i < MAX_ENEMIES; i++) {
     Enemies.push_back({glm::vec3(r(mt), 1.0f, r(mt)), glm::vec3(0.25f, 1.0f,0.25f), glm::vec3(sin(r(mt)), 0.0f, cos(r(mt))), true});
   }
+
+  GameData.resize(NUMBER_OF_TOTAL);
+  int last_index = 0;
+  for (int i = 0; i < NUMBER_OF_TOTAL; i++) {
+    if (i < NUMBER_OF_ENEMIES) {
+      GameData.position[i] = glm::vec3(r(mt), 1.0f, r(mt));
+      GameData.direction[i] = glm::vec3(0.25f, 1.0f, 0.25f);
+      GameData.size[i] = glm::vec3(sin(r(mt)), 0.0f, cos(r(mt)));
+      GameData.life[i] = ENEMY_LIFE_MAX;
+      GameData.speed[i] = ENEMY_SPEED;
+      GameData.type[i] = ENEMY;
+      GameData.should_render[i] = true;
+      GameData.active[i] = true;
+      last_index = i;
+    }
+    else if (i < last_index + NUMBER_OF_OBJECTS) {
+      GameData.position[i] = glm::vec3(0.0f);
+      GameData.direction[i] = glm::vec3(0.0f);
+      GameData.size[i] = glm::vec3(0.0f);
+      GameData.life[i] = 0.0f;
+      GameData.speed[i] = 0.0f;
+      GameData.type[i] = OBJECT;
+      GameData.should_render[i] = true;
+      GameData.active[i] = false;
+      last_index = i;
+    } 
+    else if (i < last_index + NUMBER_OF_BULLETS) {
+      GameData.position[i] = glm::vec3(0.0f);
+      GameData.direction[i] = glm::vec3(0.0f);
+      GameData.size[i] = glm::vec3(0.025f);
+      GameData.life[i] = 0.0f;
+      GameData.speed[i] = 0.0f;
+      GameData.type[i] = BULLET;
+      GameData.should_render[i] = true;
+      GameData.active[i] = false;
+      last_index = i;
+    }
+  }
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -302,14 +340,16 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     }
 
     if (mouse.GetButton(GLFW_MOUSE_BUTTON_LEFT) && (glfwGetTime() - last_fired >= FIRE_INTERVAL) && (glfwGetTime() - last_recharged >= RECHARGE_INTERVAL)) {
-      for (auto& b : Bullets) {
-        if (b.active == false) {
-          b.pos = c_player.GetPosition() - glm::vec3(0.0f, PLAYER_ARM, 0.0f);
-          b.dir = c_player.GetFront();
-          b.active = true;
-          last_fired = glfwGetTime();
-          fired_bullets++;
-          break;
+      for (int i = 0; i < NUMBER_OF_TOTAL; i++) {
+        if (GameData.type[i] == BULLET) {
+          if (GameData.active[i] == false) {
+            GameData.position[i] = c_player.GetPosition() - glm::vec3(0.0f, PLAYER_ARM, 0.0f);
+            GameData.direction[i] = c_player.GetFront();
+            GameData.active[i] = true;
+            last_fired = glfwGetTime();
+            fired_bullets++;
+            break;
+          }
         }
       }
 
@@ -327,7 +367,100 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::Processing(float frametime) {
-  std::cout << "POSITION: " << c_player.GetPosition().x << "x" << c_player.GetPosition().y << "x" << c_player.GetPosition().z << " - DIRECTION: " << c_player.GetFront().x << "x" << c_player.GetFront().y << "x" << c_player.GetFront().z << std::endl;
+  std::cout << "POSITION: " << c_player.GetPosition().x << "x" << c_player.GetPosition().y << "x" << c_player.GetPosition().z << " - DIRECTION: " << c_player.GetFront().x << "x" << c_player.GetFront().y << "x" << c_player.GetFront().z << " - Bullets Size: " << (Bullets.size() * sizeof(Bullet)) / 1024 << " - World Size: " << (World.size() * sizeof(obj3d)) / 1024 << " - Enemies: " << (Enemies.size() * sizeof(entity3d)) / 1024 << " -  p_floor size: " << (p_floor.size() * sizeof(spot3d)) / 1024 << std::endl;
+
+  // update position and frustum
+  for (int i = 0; i < NUMBER_OF_TOTAL; i++) {
+    if(GameData.active[i]) {
+      if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(GameData.position[i] - c_player.GetPosition())) <= POOR_CULLING) {
+        GameData.should_render[i] = false;
+      } else {
+        GameData.should_render[i] = true;
+      }
+
+      GameData.position[i] += GameData.direction[i] * GameData.speed[i] * frametime;
+    }
+  }
+
+  // Collision
+  for (int i = 0; i < NUMBER_OF_TOTAL; i++) {
+    if (GameData.active[i]) {
+      for (int j = 0; j < NUMBER_OF_TOTAL; j++) {
+        if (GameData.active[i] && j != i) {
+          if (isEqualPadding(GameData.position[i], GameData.direction[i], GameData.position[i], GameData.direction[i])) {
+            if (GameData.type[i] == ENEMY && GameData.type[j] == BULLET) {
+              GameData.life[i] -= BULLET_DAMAGE;
+            } 
+            else if (GameData.type[i] == BULLET && GameData.type[j] == OBJECT) {
+              GameData.active[i] = false;
+            }
+            else if (GameData.type[i] == ENEMY && GameData.type[j] == OBJECT) {
+              GameData.direction[i] *= 1.0f;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Life
+  for (int i = 0; i < NUMBER_OF_TOTAL; i++) {
+    if (GameData.type[i] == ENEMY && GameData.life[i] <= 0.0f) {
+      GameData.active[i] = false;
+    }
+  }
+
+  if (playing) {
+    entity_player.pos = c_player.GetPosition();
+    for (int i = 0; i < NUMBER_OF_TOTAL; i++) {
+      if (isEqualPadding(entity_player.pos, entity_player.size, GameData.position[i], GameData.direction[i])) {
+        if (c_player.GetFront().x <= 0.0f) {
+          c_player.GetPosition() += glm::vec3(STAY_OUT_PADDING) * frametime;
+        } else {
+          c_player.GetPosition() += glm::vec3(-STAY_OUT_PADDING, STAY_OUT_PADDING, STAY_OUT_PADDING) * frametime;
+        }
+      }
+    }
+
+    // updates all matrices
+    c_player.Update(GetAspectRatio());
+    u_view.value = c_player.GetView();
+    u_projection.value = c_player.GetProjection();
+
+    // calculates head's and foot's player
+    player.head = c_player.GetPosition();
+    player.foot = c_player.GetPosition();
+    player.foot.y -= PLAYER_HEIGHT;
+
+    // adds jump to position and gravity to jump power
+    if (jump_power > 0.0f) {
+      jump_power -= GRAVITY * frametime;
+      c_player.GetPosition().y += jump_power * frametime;
+    }
+
+    // adds gravity to player
+    if (player.foot.y >= FLOOR_HEIGHT) {
+      c_player.GetPosition().y -= GRAVITY * frametime;
+    } else {
+      player.foot.y = 0.0f;
+    }
+
+    u_view_pos.value = c_player.GetPosition();
+  }
+
+  if (viewing) {
+    c_global.Update(GetAspectRatio());
+    u_view.value = c_global.GetView();
+    u_projection.value = c_global.GetProjection();
+    u_view_pos.value = c_player.GetPosition();
+  }
+
+  u_model.value = glm::mat4(1.0f);
+  u_flash.position.value = c_player.GetPosition();
+  u_flash.direction.value = c_player.GetFront();
+
+
+/*
 
   /////////////////////////////////////
   /// Bullets Processing
@@ -465,6 +598,7 @@ void LabX5::Processing(float frametime) {
   u_model.value = glm::mat4(1.0f);
   u_flash.position.value = c_player.GetPosition();
   u_flash.direction.value = c_player.GetFront();
+*/
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -500,9 +634,9 @@ void LabX5::Rendering() {
   u_map.diffuse.value = u_map.specular.value = t_floor.Slot();
   u_map.shininess.value = 4.0f;
   Log::err(s_global.SetStructure(u_map));
-  for (auto& member : p_floor) {
-    if (member.should_render) {
-      u_model.value = glm::translate(glm::mat4(1.0f), member.pos);
+  for (int i = 0; i < NUMBER_OF_TOTAL; i++) {
+    if (GameData.should_render[i]) {
+      u_model.value = glm::translate(glm::mat4(1.0f), GameData.position[i]);
       Log::err(s_global.SetUniform(u_model));
       glDrawArrays(GL_TRIANGLES, 0, 36);
     }
