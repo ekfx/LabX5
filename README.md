@@ -1,3 +1,7 @@
+![Beta-v0.1-1](assets/checkpoints/beta-v0.1-1.png)
+![Beta-v0.1-2](assets/checkpoints/beta-v0.1-2.png)
+![Beta-v0.1-3](assets/checkpoints/beta-v0.1-3.png)
+
 # LabX5 - Game Project
 After the LabX4, here I will start a game, trying to practice the knowledge from LabX4. In this README.md, I will 
 start to manage the scope, I have some plans now but it can change soon.

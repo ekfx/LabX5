@@ -45,8 +45,8 @@ constexpr float BULLET_SPEED = 30.0f;
 constexpr float BULLET_DAMAGE = 10.0f;
 constexpr float FIRE_INTERVAL = 0.05f;
 constexpr float RECHARGE_INTERVAL = 1.5f;
-constexpr size_t MAGAZINE_SIZE = 120;
-constexpr float BULLET_ANTIGRAVITY = 0.5f;
+constexpr size_t MAGAZINE_SIZE = 240;
+constexpr float BULLET_ANTIGRAVITY = 0.05f;
 
 // global settings
 constexpr long long WALL1 = -90;
@@ -61,7 +61,7 @@ constexpr float POOR_CULLING = 0.25f;
 constexpr float BACK_DRAW_DISTANCE = 5.0f;
 constexpr float CAMERA_FOV = 90.0f;
 constexpr float CAMERA_FOV_ZOOM = 30.0f;
-constexpr float SPEED_MULTIPLIER = 0.99f;
+constexpr float SPEED_MULTIPLIER = 0.9999f;
 
 // Glboa Light settings
 constexpr size_t U_POINTS_SIZE = 10;

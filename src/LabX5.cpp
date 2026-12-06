@@ -192,20 +192,20 @@ void LabX5::InitCardData() {
 
   for (size_t i = 0; i < U_POINTS_SIZE; i++) {
     u_points[i].position.value = glm::vec3(r(mt), 15.0f, r(mt));
-    u_points[i].ambient.value = glm::vec3(0.1f);
-    u_points[i].diffuse.value = glm::vec3(0.2f);
-    u_points[i].specular.value = glm::vec3(0.2f);
+    u_points[i].ambient.value = glm::vec3(0.0f);
+    u_points[i].diffuse.value = glm::vec3(1.0f);
+    u_points[i].specular.value = glm::vec3(1.0f);
     u_points[i].constant.value = 1.0f;
-    u_points[i].linear.value = 0.17f;
-    u_points[i].quadratic.value = 0.014f;
+    u_points[i].linear.value = 0.7f;
+    u_points[i].quadratic.value = 0.14f;
   }
 
   u_flash.position.value = c_player.GetPosition();
   u_flash.direction.value = c_player.GetFront();
-  u_flash.ambient.value = glm::vec3(0.1f);
+  u_flash.ambient.value = glm::vec3(0.0f);
   u_flash.diffuse.value = glm::vec3(1.0f);
   u_flash.specular.value = glm::vec3(1.0f);
-  u_flash.constant.value = 1.0f;
+  u_flash.constant.value = 0.1f;
   u_flash.linear.value = 0.14f;
   u_flash.quadratic.value = 0.07f; 
   u_flash.cutOff.value = 0.675;
@@ -341,7 +341,7 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     if (mouse.GetButton(GLFW_MOUSE_BUTTON_LEFT) && (glfwGetTime() - last_fired >= FIRE_INTERVAL) && (glfwGetTime() - last_recharged >= RECHARGE_INTERVAL)) {
       for (auto& b : Bullets) {
         if (b.active == false) {
-          b.pos = c_player.GetPosition() - glm::vec3(0.0f, PLAYER_ARM, 0.0f) + (c_player.GetFront() * 0.5f);
+          b.pos = c_player.GetPosition() - glm::vec3(0.0f, PLAYER_ARM, 0.0f) + (c_player.GetFront());
           b.dir = c_player.GetFront();
           b.active = true;
           last_fired = glfwGetTime();
@@ -354,13 +354,9 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     if (mouse.GetButton(GLFW_MOUSE_BUTTON_RIGHT)) {
       if (zoom >= CAMERA_FOV_ZOOM) zoom -= CAMERA_FOV_ZOOM * 5.0f * frametime;
       c_player.Set(FOV, zoom);
-      u_flash.cutOff.value = 0.35f;
-      u_flash.cutIn.value = 0.35f;
     } else {
       if (zoom < CAMERA_FOV) zoom += CAMERA_FOV * 5.0f * frametime;
       c_player.Set(FOV, zoom);
-      u_flash.cutOff.value = 0.675f;
-      u_flash.cutIn.value = 0.65f;
     }
   }
 }
@@ -379,15 +375,11 @@ void LabX5::Processing(float frametime) {
     if (b.active) {
       // makes the bullet flies and check collision
       b.pos += b.dir * BULLET_SPEED * frametime;
-      b.dir *= 1.0f - (SPEED_MULTIPLIER * frametime);
+      //b.dir *= 1.0f - (SPEED_MULTIPLIER * frametime);
       for (auto& o : World) {
         if (isEqualPadding(b,o)) {
           b.active = false;
         }
-      }
-
-      if (glm::length(b.dir) <= 0.25f) {
-        b.active = false;
       }
 
       if(isEqualPadding(entity_player, b)) {
@@ -404,7 +396,7 @@ void LabX5::Processing(float frametime) {
     }
 
     if (b.pos.y >= MAX_HEIGHT || b.pos.y < CUBE_RADIUS) {
-      b.dir.y *= -1.0f;
+      b.active = false;
     }
   }
 
@@ -495,13 +487,22 @@ void LabX5::Processing(float frametime) {
   /// Checks player 
   if (playing) {
     for (auto& o : World) {
+      /*
+       *  Idea: use the player direction vector to trace a ray
+       *  and find the block and delete it like Minecraft.
+       * */
+
       if (isEqualPadding(entity_player,o)) {
         //c_player.GetPosition() -= (glm::abs(c_player.GetFront()) - c_player.GetRight()) * 1.8f * frametime;
 
-        if (c_player.GetFront().x <= 0.0f) {
+        if (c_player.GetFront().x <= 0.0f && c_player.GetFront().y <= 0.0f && c_player.GetFront().z <= 0.0f) {
           c_player.GetPosition() += glm::vec3(STAY_OUT_PADDING) * frametime;
-        } else {
+        } else if (c_player.GetPosition().x > 0.0f){
           c_player.GetPosition() += glm::vec3(-STAY_OUT_PADDING, STAY_OUT_PADDING, STAY_OUT_PADDING) * frametime;
+        } else if (c_player.GetPosition().y > 0.0f){
+          c_player.GetPosition() += glm::vec3(STAY_OUT_PADDING, -STAY_OUT_PADDING, STAY_OUT_PADDING) * frametime;
+        } else if (c_player.GetPosition().z > 0.0f){
+          c_player.GetPosition() += glm::vec3(STAY_OUT_PADDING, STAY_OUT_PADDING, -STAY_OUT_PADDING) * frametime;
         }
       }
     }
@@ -667,12 +668,12 @@ void LabX5::Rendering() {
   t_bullet.Bind();
   t_bullet.Activate();
   u_map.diffuse.value = u_map.specular.value = t_bullet.Slot();
-  u_map.shininess.value = 64.0f;
+  u_map.shininess.value = 128.0f;
   Log::err(s_global.SetStructure(u_map));
   for (auto& b : Bullets) {
     if (b.active) {
       u_model.value = glm::translate(glm::mat4(1.0f), b.pos);
-      u_model.value = glm::scale(u_model.value, glm::vec3(0.15f));
+      u_model.value = glm::scale(u_model.value, glm::vec3(0.35f));
       Log::err(s_global.SetUniform(u_model));
       glDrawElements(GL_TRIANGLES, i_sphere.size(), GL_UNSIGNED_INT, &i_sphere[0]);
     }
