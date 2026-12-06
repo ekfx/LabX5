@@ -44,5 +44,8 @@ good organizations, this code is VERY MESSY and I know it, I will improve this s
 Is not good, yes. It is using so much of the CPU and there are any other answer to it but short experience. I will try to improve it, since 
 I like to read and see thing about critical performance and optimizations.
 
+## About bugs
+There are so many, collision, AI, player, bullet. 
+
 ## Artificial Intelligence Policy
 I will not use any type of AI to develop it, but forums, books and references to create.
