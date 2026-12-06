@@ -20,6 +20,11 @@ And, if everything go well:
 
 After all of this, I will create more stuff but for now is it.
 
+## Instructions
+Use WASD to walk, LEFT SHIFT to run, LEFT MOUSE to fire and RIGHT MOUSE to zoom, SPACE to jump. Enemies will try to kill you. 
+If you enter in they FOV, they will chase you inside a radius and then try to kill you. You starts with 1000HP and if reaches 0HP 
+you'll go back to 0 coordinates. You have 240 bullets and recharges delays 1.5s without automatic recharges, requiring to press R.
+
 ## Dependencies
 Since I came back to Windows, I organized into packages with MSYS2:
 ```bash 
