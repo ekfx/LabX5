@@ -365,59 +365,7 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
-void LabX5::Processing(float frametime) {
-
-  entity_player.pos = c_player.GetPosition();
-
-  /////////////////////////////////////
-  /// Bullets Processing
-  for (auto& b : Bullets) {
-    if (b.active) {
-      // makes the bullet flies and check collision
-      b.pos += b.dir * BULLET_SPEED * frametime;
-      //b.dir *= 1.0f - (SPEED_MULTIPLIER * frametime);
-      for (auto& o : World) {
-        if (isEqualPadding(b,o)) {
-          b.active = false;
-        }
-      }
-
-      if(isEqualPadding(entity_player, b)) {
-        life -= BULLET_DAMAGE * PLAYER_ARMOR_DAMAGE_MULTIPLIER;
-      }
-    }
-
-    b.pos.y -= GRAVITY * frametime * BULLET_ANTIGRAVITY;    
-
-    // makes the bullet inactive if go out the bounds
-    if (b.pos.x >= WALL1 * -1.0f || b.pos.x <= WALL1 ||
-        b.pos.z <= WALL2 * -1.0f || b.pos.z >= WALL2) {
-      b.active = false;
-    }
-
-    if (b.pos.y >= MAX_HEIGHT || b.pos.y < CUBE_RADIUS) {
-      b.active = false;
-    }
-  }
-
-  if (fired_bullets >= MAGAZINE_SIZE) {
-    fired_bullets = 0;
-    size_t a = 0;
-    last_recharged = a-1;
-  }
-
-  for (auto& s : p_floor) {
-    if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(s.pos - c_player.GetPosition())) <= POOR_CULLING && glm::distance(player.head, s.pos) > BACK_DRAW_DISTANCE) {
-       s.should_render = false;
-    } else {
-       s.should_render = true;
-    }
-  }
-
-  std::random_device rd{};
-  std::mt19937 mt{rd()};
-  std::uniform_real_distribution<float> r(WALL1, WALL2);
-
+void LabX5::ProcessingEnemies(float frametime) {
   //////////////////////////////////
   /// Enemies Processing
   count = 0;
@@ -426,6 +374,7 @@ void LabX5::Processing(float frametime) {
       count++;
       // Enemy shoot
       glm::vec3 enemy_dir = e.pos - c_player.GetPosition();
+
       if (glm::dot(enemy_dir, e.dir) <= cos(ENEMY_FOV) && glm::distance(c_player.GetPosition(), e.pos) <= ENEMY_DISTANCE_ATTACK && glfwGetTime() - last_enemy_fire >= FIRE_INTERVAL) {
         for (auto& b : Bullets) {
           if (b.active == false) {
@@ -439,38 +388,28 @@ void LabX5::Processing(float frametime) {
         e.dir = glm::normalize((c_player.GetPosition() - e.pos) * glm::vec3(1.0f, 0.25f, 1.0f));
       }
 
+      CutOffVision(c_player.GetPosition(), c_player.GetFront(), e.pos, e.should_render);
+
       // makes walk and collision
       e.pos += e.dir * ENEMY_SPEED * frametime;
       for (auto& o : World) {
-        if (isEqualPadding(e,o)) {
+        if (Collides(e,o)) {
           e.dir *= -0.8f;
         }
 
-        //// Poor culling
-        if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(e.pos - c_player.GetPosition())) <= POOR_CULLING) {
-          e.should_render = false;
-        } else {
-          e.should_render = true;
-        }
-
-        //// Poor culling
-        if (glm::dot(glm::normalize(c_player.GetFront()), glm::normalize(o.pos - c_player.GetPosition())) <= POOR_CULLING) {
-          //o.should_render = false;
-        } else {
-          //o.should_render = true;
-        }
+        if (Collides(entity_player,o)) {
+          CollisionPush(c_player.GetPosition(), c_player.GetFront(), frametime);
+        } 
       }
 
       // inverse direction if collides
-      if (e.pos.x >= WALL1 * -1.0f || e.pos.x <= WALL1 ||
-        e.pos.z <= WALL2 * -1.0f || e.pos.z >= WALL2 ||  
-        e.pos.y >= MAX_HEIGHT        || e.pos.y <= CUBE_RADIUS) {
-          e.dir *= -1.0f;
+      if (CollideBounds(e.pos)) {
+        e.dir *= -0.8f;
       }
 
       // down up life if got fired
       for (auto& b : Bullets) {
-        if (isEqualPadding(e,b)) {
+        if (Collides(e,b)) {
           e.life -= BULLET_DAMAGE;
         }
       }
@@ -482,39 +421,63 @@ void LabX5::Processing(float frametime) {
     }
     
   }
+}
 
-  ///////////////////////////////////////
-  /// Checks player 
-  if (playing) {
-    for (auto& o : World) {
-      /*
-       *  Idea: use the player direction vector to trace a ray
-       *  and find the block and delete it like Minecraft.
-       * */
+///////////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////
 
-      if (isEqualPadding(entity_player,o)) {
-        //c_player.GetPosition() -= (glm::abs(c_player.GetFront()) - c_player.GetRight()) * 1.8f * frametime;
+void LabX5::ProcessingBullets(float frametime) {
+  /////////////////////////////////////
+  /// Bullets Processing
+  for (auto& b : Bullets) {
+    if (b.active) {
+      // makes the bullet flies and check collision
+      b.pos += b.dir * BULLET_SPEED * frametime;
+      Gravity(b.pos, frametime);
 
-        if (c_player.GetFront().x <= 0.0f && c_player.GetFront().y <= 0.0f && c_player.GetFront().z <= 0.0f) {
-          c_player.GetPosition() += glm::vec3(STAY_OUT_PADDING) * frametime;
-        } else if (c_player.GetPosition().x > 0.0f){
-          c_player.GetPosition() += glm::vec3(-STAY_OUT_PADDING, STAY_OUT_PADDING, STAY_OUT_PADDING) * frametime;
-        } else if (c_player.GetPosition().y > 0.0f){
-          c_player.GetPosition() += glm::vec3(STAY_OUT_PADDING, -STAY_OUT_PADDING, STAY_OUT_PADDING) * frametime;
-        } else if (c_player.GetPosition().z > 0.0f){
-          c_player.GetPosition() += glm::vec3(STAY_OUT_PADDING, STAY_OUT_PADDING, -STAY_OUT_PADDING) * frametime;
+      for (auto& o : World) {
+        if (Collides(b,o)) {
+          b.active = false;
         }
+      }
+
+      if(Collides(entity_player, b)) {
+        life -= BULLET_DAMAGE * PLAYER_ARMOR_DAMAGE_MULTIPLIER;
       }
     }
 
-    if (c_player.GetPosition().x >= WALL1 * -1.0f || c_player.GetPosition().x <= WALL1 ||
-        c_player.GetPosition().z <= WALL2 * -1.0f || c_player.GetPosition().z >= WALL2 ||  
-        c_player.GetPosition().y >= 100.0f        || c_player.GetPosition().y < 0.0f    ) {
-      if (c_player.GetFront().x <= 0.0f) {
-        c_player.GetPosition() += glm::vec3(STAY_OUT_PADDING) * frametime;
-      } else {
-        c_player.GetPosition() += glm::vec3(-STAY_OUT_PADDING, STAY_OUT_PADDING, STAY_OUT_PADDING) * frametime;
-      }    
+    // makes the bullet inactive if go out the bounds
+    if (CollideBounds(b.pos))  {
+      b.active = false;
+    }
+  }
+
+  if (fired_bullets >= MAGAZINE_SIZE) {
+    fired_bullets = 0;
+    size_t a = 0;
+    last_recharged = a-1;
+  }
+  
+
+  for (auto& s : p_floor) {
+    CutOffVision(c_player.GetPosition(), c_player.GetFront(), s.pos, s.should_render);
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+void LabX5::ProcessingPlayer(float frametime) {
+  if (playing) {
+    /*
+     *  Idea: use the player direction vector to trace a ray
+     *  and find the block and delete it like Minecraft.
+     * */      
+
+    if (CollideBounds(c_player.GetPosition())) {
+      CollisionPush(c_player.GetPosition(), c_player.GetFront(), frametime);
     }
 
     // updates all matrices
@@ -547,6 +510,19 @@ void LabX5::Processing(float frametime) {
 
     u_view_pos.value = c_player.GetPosition();
   }
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////
+
+void LabX5::Processing(float frametime) {
+
+  entity_player.pos = c_player.GetPosition();
+
+  ProcessingEnemies(frametime);
+  ProcessingBullets(frametime);
+  ProcessingPlayer(frametime);
 
   if (viewing) {
     c_global.Update(GetAspectRatio());
@@ -558,6 +534,7 @@ void LabX5::Processing(float frametime) {
   u_model.value = glm::mat4(1.0f);
   u_flash.position.value = c_player.GetPosition();
   u_flash.direction.value = c_player.GetFront() + glm::vec3(0.0f, glm::abs((float)sin(glfwGetTime()) * 15.0f * frametime), 0.0f);
+  
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////

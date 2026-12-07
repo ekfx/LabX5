@@ -9,6 +9,9 @@
 #include "GL/Buffer.hpp"
 #include "GL/Shader.hpp"
 #include "Camera.hpp"
+#include "Processing.hpp"
+#include "Data.hpp"
+#include "Constants.hpp"
 
 /*
   * i_ index
@@ -21,121 +24,7 @@
   * p_ positions
 */
 
-template<class T>
-concept O3D = requires (T t) {
-  {t.pos};
-  {t.size};
-};
 
-// player
-constexpr float JUMP_MARGIN = 0.1f;
-constexpr float JUMP_INTERVAL = 0.25f;
-constexpr float JUMP_INCREMENT = 1.0f;
-constexpr float PLAYER_HEIGHT = 1.5f;
-constexpr float PLAYER_ARM = 0.1f;
-constexpr float PLAYER_FASTER = 4.0f;
-constexpr float PLAYER_DEFAULT = 2.0f;
-constexpr float PLAYER_WIDTH = 1.0f;
-constexpr float PLAYER_MAX_LIFE = 1000.0f;
-constexpr float PLAYER_ARMOR_DAMAGE_MULTIPLIER = 0.15f;
-
-// Bullets
-constexpr size_t MAX_BULLETS = 4096;
-constexpr float BULLET_SPEED = 30.0f;
-constexpr float BULLET_DAMAGE = 10.0f;
-constexpr float FIRE_INTERVAL = 0.05f;
-constexpr float RECHARGE_INTERVAL = 1.5f;
-constexpr size_t MAGAZINE_SIZE = 240;
-constexpr float BULLET_ANTIGRAVITY = 0.05f;
-
-// global settings
-constexpr long long WALL1 = -90;
-constexpr long long WALL2 = 90;
-constexpr float FLOOR_HEIGHT = 0.0f;
-constexpr float CUBE_RADIUS = 0.5f;
-constexpr float MAX_HEIGHT = 100.0f;
-constexpr float GRAVITY = 9.18f;
-constexpr size_t MAX_OBJECTS = 64;
-constexpr float STAY_OUT_PADDING = 5.5f;
-constexpr float POOR_CULLING = 0.25f;
-constexpr float BACK_DRAW_DISTANCE = 5.0f;
-constexpr float CAMERA_FOV = 90.0f;
-constexpr float CAMERA_FOV_ZOOM = 30.0f;
-constexpr float SPEED_MULTIPLIER = 0.9999f;
-
-// Glboa Light settings
-constexpr size_t U_POINTS_SIZE = 10;
-
-// Enemies
-constexpr size_t MAX_ENEMIES = 64;
-constexpr float ENEMY_DISTANCE_ATTACK = 20.0f;
-constexpr float ENEMY_FOV = 60.0f;
-constexpr float ENEMY_SPEED = 1.5f;
-// max values dont acts like constraints yet
-
-struct Body {
-  glm::vec3 head, foot;
-};
-
-struct Bullet {
-  glm::vec3 pos, dir, size = glm::vec3(0.5f * 0.25f);
-  bool active;
-  Bullet() {
-    active = false;
-  }
-  Bullet(bool activated) {
-    active = activated;
-  }
-  Bullet(const glm::vec3& pos_, const glm::vec3& dir_, const glm::vec3& size_, bool activated) {
-    pos = pos_;
-    dir = dir_;
-    size = size_;
-    active = activated;
-  }
-};
-
-struct entity3d {
-  glm::vec3 pos;
-  glm::vec3 size;
-  glm::vec3 dir;
-  float life;
-  bool active;
-  bool should_render;
-  entity3d(glm::vec3 position_, glm::vec3 size_, glm::vec3 dir_, bool activated) : pos(position_), size(size_), dir(dir_), active(activated) {
-    life = 100.0f;
-    should_render = true;
-  }
-  entity3d() {}
-};
-
-struct obj3d {
-  glm::vec3 pos;
-  glm::vec3 size;
-  bool should_render;
-  obj3d(glm::vec3 position_, glm::vec3 size_) : pos(position_), size(size_) {
-    should_render = true;
-  }
-  obj3d() {}
-};
-
-struct spot3d {
-  glm::vec3 pos;
-  bool should_render;
-  spot3d(glm::vec3 position_) : pos(position_) {
-    should_render = true;
-  }
-  spot3d() {}
-};
-
-template<O3D T1, O3D T2>
-inline bool isEqualPadding(T1 a, T2 b) {
- return ((((a.pos.x + a.size.x) >= (b.pos.x - b.size.x)) &&
-         ((a.pos.y + a.size.y) >= (b.pos.y - b.size.y)) &&
-         ((a.pos.z + a.size.z) >= (b.pos.z - b.size.z))) &&
-         (((a.pos.x - a.size.x) <= (b.pos.x + b.size.x)) &&
-         ((a.pos.y - a.size.y) <= (b.pos.y + b.size.y)) &&
-         ((a.pos.z - a.size.z) <= (b.pos.z + b.size.z))));
-}
 
 struct LabX5 : public Application {
   //////////////////////////////////////
@@ -226,6 +115,10 @@ struct LabX5 : public Application {
   void InitTextures();
   void InitCardData();
   void InitData();
+
+  void ProcessingEnemies(float frametime);
+  void ProcessingBullets(float frametime);
+  void ProcessingPlayer(float frametime);
 
   void Initialize() override;
   void Input(Keyboard& keyboard, Mouse& mouse, float frametime) override;
