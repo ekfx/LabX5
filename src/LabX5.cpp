@@ -156,6 +156,7 @@ void LabX5::InitCardData() {
   glEnable(GL_DEPTH_TEST);
   glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 
+
   ///////////////////////////////////////////////////
   /// Creation
 
@@ -247,16 +248,18 @@ void LabX5::InitData() {
   
   World.reserve(MAX_OBJECTS);
   World.push_back({glm::vec3(10.0f, 5.0f, 0.0f), glm::vec3(0.5f, 5.0f, 10.0f)});
+  World.push_back({glm::vec3(-3.0f, 5.0f, 0.0f), glm::vec3(0.5f, 5.0f, 6.0f)});
   World.push_back({glm::vec3(0.0f, 10.0f, 0.0f), glm::vec3(10.0f, 0.5f, 10.0f)});
   World.push_back({glm::vec3(-10.0f, 5.0f, 0.0f), glm::vec3(0.5f, 5.0f, 10.0f)});
   World.push_back({glm::vec3(0.0f, 5.0f, 10.0f), glm::vec3(10.0f, 5.0f, 0.5f)});
+  World.push_back({glm::vec3(0.0f, 5.0f, 5.0f), glm::vec3(5.0f, 5.0f, 0.5f)});
   World.push_back({glm::vec3(2.0f, 5.0f, -10.0f), glm::vec3(2.0f, 5.0f, 0.5f)});
   World.push_back({glm::vec3(7.0f, 5.0f, -10.0f), glm::vec3(2.0f, 5.0f, 0.5f)});
   World.push_back({glm::vec3(-7.0f, 5.0f, -10.0f), glm::vec3(2.0f, 5.0f, 0.5f)});
 
   std::random_device rd{};
   std::mt19937 mt{rd()};
-  std::uniform_real_distribution<float> r(WALL1 - 5.0f, WALL2 - 5.0f);
+  std::uniform_real_distribution<float> r(WALL1 + 15.0f, WALL2 - 15.0f);
   Enemies.reserve(MAX_ENEMIES);
   for (size_t i = 0; i < MAX_ENEMIES; i++) {
     Enemies.push_back({glm::vec3(r(mt), 1.0f, r(mt)), glm::vec3(0.25f, 1.0f,0.25f), glm::vec3(sin(r(mt)), 0.0f, cos(r(mt))), true});
@@ -309,16 +312,16 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     c_player.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 5.0f)) * 2.0f, mouse.GetPositionY() + cos(glfwGetTime() * 5.0f) * 2.0f);
     
     if (keyboard.GetKey(GLFW_KEY_W)){
-      c_player.GetPosition() += (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
+      player_dir += (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
     }
     if (keyboard.GetKey(GLFW_KEY_A)){
-      c_player.GetPosition() -= glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * player_speed * frametime;
+      player_dir -= glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * player_speed * frametime;
     }
     if (keyboard.GetKey(GLFW_KEY_S)){
-      c_player.GetPosition() -= (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
+      player_dir -= (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
     } 
     if (keyboard.GetKey(GLFW_KEY_D)){
-      c_player.GetPosition() += glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * player_speed * frametime;
+      player_dir += glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * player_speed * frametime;
     }
     if (keyboard.GetKey(GLFW_KEY_R)){
       last_recharged = glfwGetTime();
@@ -398,7 +401,8 @@ void LabX5::ProcessingEnemies(float frametime) {
         }
 
         if (Collides(entity_player,o)) {
-          CollisionPush(c_player.GetPosition(), c_player.GetFront(), frametime);
+          //CollisionPush(c_player.GetPosition(), c_player.GetFront(), frametime);
+          c_player.GetPosition() -= player_dir * COLLISION_MULTIPLIER;
         } 
       }
 
@@ -434,7 +438,7 @@ void LabX5::ProcessingBullets(float frametime) {
     if (b.active) {
       // makes the bullet flies and check collision
       b.pos += b.dir * BULLET_SPEED * frametime;
-      Gravity(b.pos, frametime);
+      //Gravity(b.pos, frametime);
 
       for (auto& o : World) {
         if (Collides(b,o)) {
@@ -476,8 +480,11 @@ void LabX5::ProcessingPlayer(float frametime) {
      *  and find the block and delete it like Minecraft.
      * */      
 
+    c_player.GetPosition() += player_dir;
+    player_dir = glm::vec3(0.0f);
+
     if (CollideBounds(c_player.GetPosition())) {
-      CollisionPush(c_player.GetPosition(), c_player.GetFront(), frametime);
+      c_player.GetPosition() -= player_dir * COLLISION_MULTIPLIER;
     }
 
     // updates all matrices
@@ -523,6 +530,9 @@ void LabX5::Processing(float frametime) {
   ProcessingEnemies(frametime);
   ProcessingBullets(frametime);
   ProcessingPlayer(frametime);
+
+  cannon_pos = glm::vec3(0.0f);
+  cannon_pos = ((c_player.GetPosition() + c_player.GetFront() * 0.5f) + glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * 0.25f) - c_player.GetUp() * 0.25f;
 
   if (viewing) {
     c_global.Update(GetAspectRatio());
@@ -637,6 +647,17 @@ void LabX5::Rendering() {
   u_model.value = glm::scale(u_model.value, glm::vec3(0.005f));
   Log::err(s_global.SetUniform(u_model));
   glDrawArrays(GL_TRIANGLES, 0, 36);
+
+  /*
+  float angle = glm::dot(glm::vec3(CANNON_SIZE_X, CANNON_SIZE_Y, CANNON_SIZE_Z), glm::normalize(c_player.GetFront()));
+  std::cout << "Angle: " << angle * 360.0f << "                         \r";
+
+  u_model.value = glm::translate(glm::mat4(1.0f), cannon_pos);
+  u_model.value = glm::rotate(u_model.value, glm::radians(angle * 180.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+  u_model.value = glm::scale(u_model.value, glm::vec3(CANNON_SIZE_X, CANNON_SIZE_Y, CANNON_SIZE_Z));
+  Log::err(s_global.SetUniform(u_model));
+  glDrawArrays(GL_TRIANGLES, 0, 36);
+  */
 
   a_cube.Unbind();
 

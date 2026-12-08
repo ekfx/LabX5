@@ -83,11 +83,13 @@ struct LabX5 : public Application {
   float                   jump_power;
   float                   life;
   float                   zoom;
+  glm::vec3               player_dir;
 
   // Bullets
   float                   last_fired;
   size_t                  fired_bullets;
   float                   last_recharged;
+  glm::vec3               cannon_pos;
   std::vector<Bullet>     Bullets;
 
   // World Objects
