@@ -65,54 +65,80 @@ vec3 specularCalc(PointLight light, vec3 lightDir, vec3 viewDir, vec3 reflectDir
 //////////////////////////////////////////////////////////////////////////////////////////
 
 vec3 directional_light(DirectionalLight light, Maps maps, Directions dir) {
-  vec3 diffuse;
-  vec3 specular;
-  vec3 ambient;
-  float attenuation;
+  vec4 diffuse;
+  vec4 specular;
+  vec4 ambient;
 
-  attenuation = 1.0;
+  // ambient light
+  ambient = maps.map_diffuse * 0.1;
 
-  // Lighting Functions
-  ambient = light.ambient * vec3(maps.map_diffuse);
-  diffuse = diffuseCalc(light, dir.light_dir, dir.normal) * vec3(maps.map_diffuse) * attenuation;
-  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, maps.shininess) * vec3(maps.map_specular) * attenuation;
+  // diffuse light
+  diffuse = (max(dot(dir.light_dir, dir.normal), 0.0)) * vec4(light.diffuse, 1.0);
+
+  // specular light
+  specular = pow(max(dot(dir.reflect_dir, dir.view_dir), 0.0), maps.shininess) * vec4(light.specular, 1.0);
 
   return vec3(ambient + diffuse + specular);
 }
 
 vec3 point_light(PointLight light, Maps maps, Directions dir) {
-  vec3 diffuse;
-  vec3 specular;
-  vec3 ambient;
+  vec4 diffuse;
+  vec4 specular;
+  vec4 ambient;
   float attenuation;
 
-  attenuation = attenuationCalc(light, distance(dir.frag_pos, light.position));
+  // attenuation
+  float dist = distance(dir.frag_pos, light.position);
+  attenuation = 1.0 / (light.constant + light.linear * dist + light.quadratic * (dist * dist));
 
-  // Lighting Functions
-  ambient = light.ambient * vec3(maps.map_diffuse);
-  diffuse = diffuseCalc(light, dir.light_dir, dir.normal) * vec3(maps.map_diffuse) * attenuation;
-  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, maps.shininess) * vec3(maps.map_specular) * attenuation;
+  // ambient light
+  ambient = vec4(light.ambient, 1.0);
+
+  // diffuse light
+  diffuse = (max(dot(dir.light_dir, dir.normal), 0.0)) * vec4(light.diffuse, 1.0);
+
+  // specular light
+  specular = pow(max(dot(dir.reflect_dir, dir.view_dir), 0.0), maps.shininess) * vec4(light.specular, 1.0);
+
+  ambient *= maps.map_diffuse;
+  diffuse *= attenuation * maps.map_diffuse;
+  specular *= attenuation * maps.map_specular;
 
   return vec3(ambient + diffuse + specular);
 }
 
 vec3 spot_light(SpotLight light, Maps maps, Directions dir) {
-  vec3 diffuse;
-  vec3 specular;
-  vec3 ambient;
+  vec4 diffuse;
+  vec4 specular;
+  vec4 ambient;
   float attenuation;
   float flashlight;
 
-  attenuation = attenuationCalc(light, distance(dir.frag_pos, light.position));
-  flashlight = flashlightCalc(light, dir.light_dir);
+  // attenuation
+  float dist = distance(dir.frag_pos, light.position);
+  attenuation = 1.0 / (light.constant + light.linear * dist + light.quadratic * (dist * dist));
+  //attenuation = 1.0;
 
-  // Lighting Functions
-  ambient = light.ambient * vec3(maps.map_diffuse);
-  diffuse = diffuseCalc(light, dir.light_dir, dir.normal) * vec3(maps.map_diffuse) * flashlight * attenuation;
-  specular = specularCalc(light, dir.light_dir, dir.view_dir, dir.reflect_dir, maps.shininess) * vec3(maps.map_specular) * flashlight * attenuation;
+  // flashlight
+  float dotv = dot(dir.light_dir, -light.direction);
+  flashlight = smoothstep(light.cutIn, light.cutOff, dotv);
+ 
+  // ambient light
+  ambient = vec4(light.ambient, 1.0);
+
+  // diffuse light
+  diffuse = (max(dot(dir.light_dir, dir.normal), 0.0)) * vec4(light.diffuse, 1.0);
+
+  // specular light
+  specular = pow(max(dot(dir.reflect_dir, dir.view_dir), 0.0), maps.shininess) * vec4(light.specular, 1.0);
+
+  ambient *= maps.map_diffuse;
+  diffuse *= flashlight * attenuation * maps.map_diffuse;
+  specular *= flashlight * attenuation * maps.map_specular;
 
   return vec3(ambient + diffuse + specular);
 }
+
 
 Directions calculate_directions(vec4 light_position, vec3 frag_pos, vec3 view_pos, vec3 normal) {
   Directions dir;
@@ -125,5 +151,6 @@ Directions calculate_directions(vec4 light_position, vec3 frag_pos, vec3 view_po
   dir.view_dir = normalize(view_pos - frag_pos);
   dir.normal = normal;
   dir.view_pos = view_pos;
+  dir.frag_pos = frag_pos;
   return dir;
 }

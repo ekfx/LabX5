@@ -38,7 +38,7 @@ constexpr float BACK_DRAW_DISTANCE = 5.0f;
 constexpr float CAMERA_FOV = 90.0f;
 constexpr float CAMERA_FOV_ZOOM = 30.0f;
 constexpr float SPEED_MULTIPLIER = 0.9999f;
-constexpr float COLLISION_MULTIPLIER = 0.25f;
+constexpr float COLLISION_MULTIPLIER = 0.5f;
 
 // Glboa Light settings
 constexpr size_t U_POINTS_SIZE = 10;

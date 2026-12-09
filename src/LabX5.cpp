@@ -101,7 +101,7 @@ void LabX5::InitTextures() {
   }
 
   {
-    GL::Image img("assets/concrete.jpg");
+    GL::Image img("assets/sbs_horror_texture_pack265x256/Floor/Horror_Floor_12-256x256.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
 
     t_wall.Generate(GL_TEXTURE_2D, GL_TEXTURE1, 0, img);
@@ -119,7 +119,7 @@ void LabX5::InitTextures() {
   }
 
   {
-    GL::Image img("assets/concrete-black.jpg");
+    GL::Image img("assets/sbs_horror_texture_pack265x256/Wall/Horror_Wall_09-256x256.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
 
     t_enemie.Generate(GL_TEXTURE_2D, GL_TEXTURE3, 0, img);
@@ -128,7 +128,7 @@ void LabX5::InitTextures() {
   }
 
   {
-    GL::Image img("assets/enemie.png");
+    GL::Image img("assets/meat.png");
     if (img.log != ERR::SUCCESS) Log::err(img.log);
 
     t_light.Generate(GL_TEXTURE_2D, GL_TEXTURE4, 0, img);
@@ -192,13 +192,13 @@ void LabX5::InitCardData() {
   std::uniform_real_distribution<float> r(WALL1, WALL2);
 
   for (size_t i = 0; i < U_POINTS_SIZE; i++) {
-    u_points[i].position.value = glm::vec3(r(mt), 15.0f, r(mt));
+    u_points[i].position.value = glm::vec3(r(mt), r(mt), r(mt));
     u_points[i].ambient.value = glm::vec3(0.0f);
     u_points[i].diffuse.value = glm::vec3(1.0f);
     u_points[i].specular.value = glm::vec3(1.0f);
     u_points[i].constant.value = 1.0f;
-    u_points[i].linear.value = 0.7f;
-    u_points[i].quadratic.value = 0.14f;
+    u_points[i].linear.value = 0.07f;
+    u_points[i].quadratic.value = 0.014f;
   }
 
   u_flash.position.value = c_player.GetPosition();
@@ -532,6 +532,7 @@ void LabX5::Processing(float frametime) {
   ProcessingPlayer(frametime);
 
   cannon_pos = glm::vec3(0.0f);
+
   cannon_pos = ((c_player.GetPosition() + c_player.GetFront() * 0.5f) + glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * 0.25f) - c_player.GetUp() * 0.25f;
 
   if (viewing) {
@@ -544,6 +545,8 @@ void LabX5::Processing(float frametime) {
   u_model.value = glm::mat4(1.0f);
   u_flash.position.value = c_player.GetPosition();
   u_flash.direction.value = c_player.GetFront() + glm::vec3(0.0f, glm::abs((float)sin(glfwGetTime()) * 15.0f * frametime), 0.0f);
+  //u_flash.direction.value = c_player.GetFront();
+
   
 }
 
@@ -634,7 +637,7 @@ void LabX5::Rendering() {
   t_light.Bind();
   t_light.Activate();
   u_map.diffuse.value = u_map.specular.value = t_light.Slot();
-  u_map.shininess.value = 1.0f;
+  u_map.shininess.value = 16.0f;
   Log::err(s_global.SetStructure(u_map));
   for (int i = 0; i < U_POINTS_SIZE; i++) {
     u_model.value = glm::translate(glm::mat4(1.0f), u_points[i].position.value);
