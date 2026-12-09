@@ -11,6 +11,7 @@ enum class ERR : std::uint16_t
   // File Stream
   FAILED_OPEN_FILE                = 0x0010,
   FILE_DONT_EXISTS                = 0x0011,
+  NULL_CALLBACK                   = 0x0012,
 
   // String
   EMPTY_STRING                    = 0x0020,

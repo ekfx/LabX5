@@ -224,7 +224,58 @@ void LabX5::InitCardData() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
+inline std::pair<std::string, std::string> Interpreter(const std::string& path, const std::string& line) {
+  /*
+   *  # Commentary
+   *  key = value 
+   *
+   *  #Commentary
+   *  key=value
+   * */
+
+  if (line.empty() || line[0] == '#') return {{},{}};
+
+  std::string proc_line;
+  proc_line.clear();
+
+  for (size_t i = 0; i < line.size(); i++) {
+    if (line[i] != ' ') {
+      proc_line += line[i];
+    }
+  }
+
+  std::string key, value;
+  bool fkey = false;
+  key.clear();
+  value.clear();
+
+  for (size_t i = 0; i < proc_line.size(); i++) {
+    if (proc_line[i] != '=' && fkey == false) {
+      key += proc_line[i];
+    } else {
+      fkey = true;
+    } 
+
+    if (proc_line[i] != '=' && proc_line[i] != '#' && fkey == true) {
+      value += proc_line[i];
+    }
+  }
+
+  std::cout << key << "=" << value << std::endl;
+
+  return {key,value};
+}
+
 void LabX5::InitData() {
+  auto list = Init::parse_file(InitializerIndex, &Interpreter);
+  std::vector<Init::table> InitializerData;
+  for (auto& pair : list) {
+    if (pair.first == "PATH") {
+      InitializerData.push_back({});
+      InitializerData[InitializerData.size() - 1] = Init::parse_file(pair.second, &Interpreter);
+    }
+  }
+
   while (c_player.GetPosition().y < PLAYER_HEIGHT) {
     c_player.InMove(UP, 0.01f);
   }

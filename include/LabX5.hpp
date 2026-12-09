@@ -12,6 +12,7 @@
 #include "Processing.hpp"
 #include "Data.hpp"
 #include "Constants.hpp"
+#include "Initializer.hpp"
 
 /*
   * i_ index
@@ -24,7 +25,8 @@
   * p_ positions
 */
 
-
+inline std::string InitializerIndex = "settings/global.ini";
+inline std::vector<std::string> InitializerPaths = {};
 
 struct LabX5 : public Application {
   //////////////////////////////////////
