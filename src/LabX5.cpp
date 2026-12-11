@@ -8,9 +8,9 @@ void LabX5::InitInterface() {
   hud.Start(GetWindow());
   hud.SetDisplay([&](){
     ImGui::Begin("HUD");
-      ImGui::Text("Life: %f", life);
-      ImGui::Text("Enemies: %d", (int)count);
-      ImGui::Text("Ammo: %d/%d", (int)PLAYER::MAGAZINE_SIZE - (int)fired_bullets, (int)PLAYER::MAGAZINE_SIZE);
+      ImGui::Text("Life: %d", (int)player.life);
+      ImGui::Text("enemies: %d", (int)count);
+      ImGui::Text("Ammo: %d/%d", (int)PLAYER::MAGAZINE_SIZE - (int)player.fired_bullets, (int)PLAYER::MAGAZINE_SIZE);
     ImGui::End();
   }, 250, 250, 0, 0);
 }
@@ -164,8 +164,8 @@ void LabX5::InitCardData() {
     u_points[i].quadratic.value = 0.014f;
   }
 
-  u_flash.position.value = c_player.GetPosition();
-  u_flash.direction.value = c_player.GetFront();
+  u_flash.position.value = player.camera.GetPosition();
+  u_flash.direction.value = player.camera.GetDirection();
   u_flash.ambient.value = glm::vec3(0.0f);
   u_flash.diffuse.value = glm::vec3(1.0f);
   u_flash.specular.value = glm::vec3(1.0f);
@@ -187,54 +187,117 @@ void LabX5::InitCardData() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
-void LabX5::InitData() {
-
-  auto setting_global = Init::ParseFile("settings/global.ini");
+void LabX5::InitEnemies() {
   auto setting_enemies = Init::ParseFile("settings/enemies.ini");
-  auto setting_player = Init::ParseFile("settings/player.ini");
-  auto setting_bullets = Init::ParseFile("settings/bullets.ini");
-  auto setting_world = Init::ParseFile("settings/world.ini");
-
-  while (c_player.GetPosition().y < PLAYER::HEIGHT) {
-    c_player.InMove(UP, 0.01f);
-  }
-  c_player.Set(SPEED, player_speed);
-  c_player.GetPosition() -= glm::vec3(1000.0f, 0.0f, 1000.0f);
-  player.head = c_player.GetPosition();
-  player.foot = c_player.GetPosition() - glm::vec3(0.0f, player.head.y - PLAYER::HEIGHT, 0.0f);
-  entity_player.size = glm::vec3(PLAYER::WIDTH / 2);
-  life = PLAYER::MAX_LIFE;
-
-  for (int i = GLOBAL::FRONT; i < GLOBAL::BACK; i++) {
-    for (int j = GLOBAL::FRONT; j < GLOBAL::BACK; j++) {
-      p_floor.push_back({glm::vec3(i, GLOBAL::BOTTOM, j)});
-    }
-  }
-
-  Bullets.reserve(BULLET::MAXIMUM);
-  for (size_t i = 0; i < BULLET::MAXIMUM; i++) {
-    Bullets.push_back({});
-  }
-  
-  World.reserve(WORLD::MAXIMUM);
-  World.push_back({glm::vec3(10.0f, 5.0f, 0.0f), glm::vec3(0.5f, 5.0f, 10.0f)});
-  World.push_back({glm::vec3(12.0f, 5.0f, 0.0f), glm::vec3(0.5f, 1.0f, 1.0f)});
-  World.push_back({glm::vec3(-3.0f, 5.0f, 0.0f), glm::vec3(0.5f, 5.0f, 6.0f)});
-  World.push_back({glm::vec3(0.0f, 10.0f, 0.0f), glm::vec3(10.0f, 0.5f, 10.0f)});
-  World.push_back({glm::vec3(-10.0f, 5.0f, 0.0f), glm::vec3(0.5f, 5.0f, 10.0f)});
-  World.push_back({glm::vec3(0.0f, 5.0f, 10.0f), glm::vec3(10.0f, 5.0f, 0.5f)});
-  World.push_back({glm::vec3(0.0f, 5.0f, 5.0f), glm::vec3(5.0f, 5.0f, 0.5f)});
-  World.push_back({glm::vec3(2.0f, 5.0f, -10.0f), glm::vec3(2.0f, 5.0f, 0.5f)});
-  World.push_back({glm::vec3(7.0f, 5.0f, -10.0f), glm::vec3(2.0f, 5.0f, 0.5f)});
-  World.push_back({glm::vec3(-7.0f, 5.0f, -10.0f), glm::vec3(2.0f, 5.0f, 0.5f)});
 
   std::random_device rd{};
   std::mt19937 mt{rd()};
   std::uniform_real_distribution<float> r(GLOBAL::FRONT + 15.0f, GLOBAL::BACK - 15.0f);
-  Enemies.reserve(ENEMY::MAXIMUM);
+  enemies.reserve(ENEMY::MAXIMUM);
   for (size_t i = 0; i < ENEMY::MAXIMUM; i++) {
-    Enemies.push_back({glm::vec3(r(mt), 1.0f, r(mt)), glm::vec3(0.25f, 1.0f,0.25f), glm::vec3(sin(r(mt)), 0.0f, cos(r(mt))), true});
+    enemies.push_back({});
+    enemies[i].pos = glm::vec3(r(mt), PLAYER::HEIGHT, r(mt));
+    enemies[i].dir = glm::vec3(r(mt), 0.0f, r(mt));
+    enemies[i].active = true;
+    enemies[i].should_render = true;
+    enemies[i].life = PLAYER::MAX_LIFE;
   }
+}
+
+void LabX5::InitBullets() {
+  auto setting_bullets = Init::ParseFile("settings/bullets.ini");
+
+  bullets.resize(BULLET::MAXIMUM);
+}
+
+void LabX5::InitPlayer() {
+  auto setting_player = Init::ParseFile("settings/player.ini");
+
+   while (player.camera.GetPosition().y < PLAYER::HEIGHT) {
+    player.camera.InMove(UP, 0.01f);
+  }
+  player.camera.Set(SPEED, player_speed);
+  player.camera.GetPosition() -= glm::vec3(1000.0f, 0.0f, 1000.0f);
+  player.head = player.camera.GetPosition();
+  player.foot = player.camera.GetPosition() - glm::vec3(0.0f, player.head.y - PLAYER::HEIGHT, 0.0f);
+  player.life = PLAYER::MAX_LIFE;
+
+}
+
+void LabX5::InitWorld(){
+  auto setting_world = Init::ParseFile("settings/world.ini");
+  std::cout << setting_world.size() << "\n";
+
+  for (const auto& member : setting_world) {
+    std::string str = member.first;
+    bool open_ = false;
+    bool valuef = false;
+
+    std::cout << str << std::endl;
+
+    std::string value_str;
+
+    float array[10];
+
+    int j = 0;
+    for (int i = 0; i < str.size(); i++) {
+      if (str[i] == '(') {
+        open_ = true;
+      }
+      else if (str[i] == ')') {
+        open_ = false;
+      } else {
+        if (str[i] != ',' && str[i] != ')' && str[i] != '(') {
+          valuef = true;
+        }
+        else  {
+          valuef = false;
+        }
+
+        if (valuef) {
+          value_str += str[i];
+        } else {
+          array[j] = std::stof(value_str);
+          j++;
+          value_str.clear();
+          open_ = false;
+          valuef = false;
+        }
+      }
+    }
+
+    for (int i = 0; i < 10; i++) {
+      std::cout << array[i] << " - ";
+    }
+
+
+    ObjectModel objm;
+    ObjectProperties objp;
+    objp.pos = glm::vec3(array[0], array[1], array[2]);
+    objp.size = glm::vec3(array[3], array[4], array[5]);
+    objp.rot = glm::vec4(array[6], array[7], array[8], array[9]);
+
+    ObjectCalc(objm, objp);
+
+    world.m.push_back(objm);
+    world.p.push_back(objp);
+  }
+
+  for (int i = GLOBAL::FRONT; i < GLOBAL::BACK; i++) {
+    for (int j = GLOBAL::FRONT; j < GLOBAL::BACK; j++) {
+      floor.m.push_back({glm::translate(glm::mat4(1.0f), glm::vec3(i, GLOBAL::BOTTOM, j))});
+      floor.m[floor.m.size() - 1].should_render = true;
+    }
+  }
+}
+
+void LabX5::InitData() {
+  auto setting_global = Init::ParseFile("settings/global.ini");
+
+  InitEnemies();
+  InitBullets();
+  InitPlayer();
+  InitWorld();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -258,7 +321,7 @@ void LabX5::Initialize() {
 
 void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
   if (keyboard.GetKey(GLFW_KEY_P)) {
-    c_player.GetPosition() *= glm::vec3(0.0f, 1.0f, 0.0f);
+    player.camera.GetPosition() *= glm::vec3(0.0f, 1.0f, 0.0f);
     viewing = false;
     playing = true;
   }
@@ -280,58 +343,50 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
     else                                      {c_global.SetSpeed(DEFAULT);}
   }
   if (playing) {
-    c_player.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 5.0f)) * 2.0f, mouse.GetPositionY() + cos(glfwGetTime() * 5.0f) * 2.0f);
+    player.camera.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 5.0f)) * 2.0f, mouse.GetPositionY() + cos(glfwGetTime() * 5.0f) * 2.0f);
     
     if (keyboard.GetKey(GLFW_KEY_W)){
-      player_dir += (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
+      player.dir += (player.camera.GetDirection() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
     }
     if (keyboard.GetKey(GLFW_KEY_A)){
-      player_dir -= glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * player_speed * frametime;
+      player.dir -= glm::normalize(glm::cross(player.camera.GetDirection(), player.camera.GetUp())) * player_speed * frametime;
     }
     if (keyboard.GetKey(GLFW_KEY_S)){
-      player_dir -= (c_player.GetFront() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
+      player.dir -= (player.camera.GetDirection() * glm::vec3(1.0f, 0.0f, 1.0f)) * player_speed * frametime;
     } 
     if (keyboard.GetKey(GLFW_KEY_D)){
-      player_dir += glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * player_speed * frametime;
+      player.dir += glm::normalize(glm::cross(player.camera.GetDirection(), player.camera.GetUp())) * player_speed * frametime;
     }
     if (keyboard.GetKey(GLFW_KEY_R)){
-      last_recharged = glfwGetTime();
+      player.last_recharge = glfwGetTime();
     } 
 
     if (keyboard.GetKey(GLFW_KEY_LEFT_SHIFT)) {
-      c_player.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 20.0f)) * 5.0f, mouse.GetPositionY() + cos(glfwGetTime() * 20.0f) * 5.0f);
+      player.camera.InCursor(mouse.GetPositionX() + cos(sin(glfwGetTime() * 20.0f)) * 5.0f, mouse.GetPositionY() + cos(glfwGetTime() * 20.0f) * 5.0f);
       player_speed = PLAYER::SPEED_FASTER;
     } else {
       player_speed = PLAYER::SPEED_DEFAULT;
     }
     
     if (keyboard.GetKey(GLFW_KEY_SPACE)) {
-      if (c_player.GetPosition().y - PLAYER::HEIGHT <= PLAYER::JUMP_MARGIN && (glfwGetTime() - last_jump >= PLAYER::JUMP_INTERVAL)) {
+      if (player.camera.GetPosition().y - PLAYER::HEIGHT <= PLAYER::JUMP_MARGIN && (glfwGetTime() - last_jump >= PLAYER::JUMP_INTERVAL)) {
         jump_power += PLAYER::JUMP_INCREMENT;
         last_jump = glfwGetTime();
       }
     }
 
-    if (mouse.GetButton(GLFW_MOUSE_BUTTON_LEFT) && (glfwGetTime() - last_fired >= BULLET::FIRE_INTERVAL) && (glfwGetTime() - last_recharged >= PLAYER::RECHARGE_INTERVAL)) {
-      for (auto& b : Bullets) {
+    if (mouse.GetButton(GLFW_MOUSE_BUTTON_LEFT) && (glfwGetTime() - player.last_fire >= BULLET::FIRE_INTERVAL) && (glfwGetTime() - player.last_recharge >= PLAYER::RECHARGE_INTERVAL)) {
+      for (auto& b : bullets) {
         if (b.active == false) {
-          b.pos = c_player.GetPosition() - glm::vec3(0.0f, PLAYER::HEIGHT_ARM, 0.0f) + (c_player.GetFront());
-          b.dir = c_player.GetFront();
+          b.pos = player.camera.GetPosition() - glm::vec3(0.0f, PLAYER::HEIGHT_ARM, 0.0f) + (player.camera.GetDirection());
+          b.dir = player.camera.GetDirection();
           b.active = true;
-          last_fired = glfwGetTime();
-          fired_bullets++;
+          player.last_fire = glfwGetTime();
+          player.fired_bullets++;
           break;
         }
       }
-    }
-
-    if (mouse.GetButton(GLFW_MOUSE_BUTTON_RIGHT)) {
-      if (zoom >= CAMERA::FOV_ZOOM) zoom -= CAMERA::FOV_ZOOM * 5.0f * frametime;
-      c_player.Set(CAMERA::FOV, zoom);
-    } else {
-      if (zoom < CAMERA::FOV) zoom += CAMERA::FOV * 5.0f * frametime;
-      c_player.Set(CAMERA::FOV, zoom);
-    }
+    } 
   }
 }
 
@@ -340,38 +395,42 @@ void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::ProcessingEnemies(float frametime) {
-  //////////////////////////////////
-  /// Enemies Processing
-  count = 0;
 
+  count = 0;
   for (auto& e : enemies) {
     if (e.active) {
       e.pos += e.dir * ENEMY::SPEED * frametime;
-      CutOffVision(c_player.GetPosition(), c_player.GetFront(), e.pos, e.should_render);
+      CutOffVision(player.camera.GetPosition(), player.camera.GetDirection(), e.pos, e.should_render);
       count++;
 
-      if (IsInsideVision(e.pos, e.dir, c_player.GetPosition(), ENEMY::FOV) && glm::distance(c_player.GetPosition(), e.pos) <= ENEMY::DISTANCE_ATTACK && glfwGetTime() - last_enemy_fire >= BULLET::FIRE_INTERVAL) {
-        size_t i = FindInactive(Bullets);
-        Bullets[i].pos = e.pos - glm::vec3(0.0f, PLAYER::HEIGHT_ARM, 0.0f) + e.dir;
-        Bullets[i].dir = glm::normalize((c_player.GetPosition() - Bullets[i].pos) * glm::vec3(1.0f, 0.25f, 1.0f));
-        Bullets[i].active = true;
+      if (IsInsideVision(e.pos, e.dir, player.camera.GetPosition(), ENEMY::FOV) && glm::distance(player.camera.GetPosition(), e.pos) <= ENEMY::DISTANCE_ATTACK && glfwGetTime() - last_enemy_fire >= BULLET::FIRE_INTERVAL) {
+        size_t i = FindInactive(bullets);
+        bullets[i].pos = e.pos - glm::vec3(0.0f, PLAYER::HEIGHT_ARM, 0.0f) + e.dir;
+        bullets[i].dir = glm::normalize((player.camera.GetPosition() - bullets[i].pos) * glm::vec3(1.0f, 0.25f, 1.0f));
+        bullets[i].active = true;
         last_enemy_fire = glfwGetTime();
 
         // put player as the direction
-        e.dir = glm::normalize((c_player.GetPosition() - e.pos) * glm::vec3(1.0f, 0.25f, 1.0f));
+        e.dir = glm::normalize((player.camera.GetPosition() - e.pos) * glm::vec3(1.0f, 0.25f, 1.0f));
       }
 
       // makes walk and collision
-      for (auto& o : World) {
-        if (Collides(e,o)) {
+      for (auto& o : world.p) {
+        if (Collides({e.pos, GLOBAL::ENTITY_SIZE},{o.pos, o.size})) {
           e.dir *= -0.8f;
         }
 
-        if (Collides(entity_player,o)) {
-          c_player.GetPosition() -= player_dir * PHYSICS::COLLISION_MULTIPLIER;
+        if (Collides({player.pos, GLOBAL::ENTITY_SIZE}, {o.pos, o.size})) {
+          player.camera.GetPosition() -= player.dir * PHYSICS::COLLISION_MULTIPLIER;
         } 
       } 
-      // deactives if lifes equal zero
+
+      if (CollideBounds(e.pos)) {
+        e.pos -= e.dir;
+        e.dir = e.dir * -0.8f;
+      }
+
+      // deactives if life equal zero
       if (e.life <= 0.0f) {
         e.active = false;
         e.should_render = false;
@@ -391,22 +450,22 @@ void LabX5::ProcessingBullets(float frametime) {
       b.pos += b.dir * BULLET::SPEED * frametime;
 
       // deactives if collide with a object
-      for (auto& o : World) {
-        if (Collides(b,o)) {
+      for (auto& o : world.p) {
+        if (Collides({b.pos, BULLET::SIZE},{o.pos, o.size})) {
           b.active = false;
         }
       }
 
-      // decrease enemy life if got fired
+      // decrease enemy player.life if got fired
       for (auto& e : enemies) {
         if (Collides({e.pos, GLOBAL::ENTITY_SIZE},{b.pos, BULLET::SIZE})) {
           e.life -= BULLET::DAMAGE;
         }
       }
 
-      // Decrease player life if got fired
-      if(Collides(entity_player, {b.pos, BULLET::SIZE})) {
-        life -= BULLET::DAMAGE * PLAYER::ARMOR_DAMAGE_MULTIPLIER;
+      // Decrease player player.life if got fired
+      if(Collides({player.pos, GLOBAL::ENTITY_SIZE}, {b.pos, BULLET::SIZE})) {
+        player.life -= BULLET::DAMAGE * PLAYER::ARMOR_DAMAGE_MULTIPLIER * frametime;
       }
 
       // makes the bullet inactive if go out the bounds
@@ -416,10 +475,10 @@ void LabX5::ProcessingBullets(float frametime) {
     } 
   }
 
-  if (fired_bullets >= PLAYER::MAGAZINE_SIZE) {
-    fired_bullets = 0;
+  if (player.fired_bullets >= PLAYER::MAGAZINE_SIZE) {
+    player.fired_bullets = 0;
     size_t a = 0;
-    last_recharged = a-1;
+    player.last_recharge = a-1;
   }
   
 
@@ -437,42 +496,45 @@ void LabX5::ProcessingPlayer(float frametime) {
      *  and find the block and delete it like Minecraft.
      * */      
 
-    c_player.GetPosition() += player_dir;
-    player_dir = glm::vec3(0.0f);
+    player.camera.GetPosition() += player.dir;
+    player.dir = glm::vec3(0.0f);
 
-    if (CollideBounds(c_player.GetPosition())) {
-      c_player.GetPosition() -= player_dir * PHYSICS::COLLISION_MULTIPLIER;
+    if (CollideBounds(player.camera.GetPosition())) {
+      player.camera.GetPosition() -= player.dir * PHYSICS::COLLISION_MULTIPLIER;
     }
 
     // updates all matrices
-    c_player.Update(GetAspectRatio());
-    u_view.value = c_player.GetView();
-    u_projection.value = c_player.GetProjection();
+    player.camera.Update(GetAspectRatio());
+    u_view.value = player.camera.GetView();
+    u_projection.value = player.camera.GetProjection();
 
     // calculates head's and foot's player
-    player.head = c_player.GetPosition();
-    player.foot = c_player.GetPosition();
+    player.head = player.camera.GetPosition();
+    player.foot = player.camera.GetPosition();
     player.foot.y -= PLAYER::HEIGHT;
 
     // adds jump to position and gravity to jump power
     if (jump_power > 0.0f) {
       jump_power -= PHYSICS::GRAVITY * frametime;
-      c_player.GetPosition().y += jump_power * frametime;
     }
 
-    if (life <= 0.0f) {
-      c_player.GetPosition() *= glm::vec3(0.0f, 1.0f, 0.0f);
-      life = PLAYER::MAX_LIFE;
+    if (player.camera.GetPosition().y > 0.01f) {
+      player.camera.GetPosition().y += jump_power * frametime;
+    }
+
+    if (player.life <= 0.0f) {
+      player.camera.GetPosition() *= glm::vec3(0.0f, 1.0f, 0.0f);
+      player.life = PLAYER::MAX_LIFE;
     }
 
     // adds gravity to player
     if (player.foot.y >= GLOBAL::BOTTOM) {
-      c_player.GetPosition().y -= PHYSICS::GRAVITY * frametime;
+      player.camera.GetPosition().y -= PHYSICS::GRAVITY * frametime;
     } else {
       player.foot.y = 0.0f;
     }
 
-    u_view_pos.value = c_player.GetPosition();
+    u_view_pos.value = player.camera.GetPosition();
   }
 }
 
@@ -481,30 +543,25 @@ void LabX5::ProcessingPlayer(float frametime) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::Processing(float frametime) {
-  for (auto& s : p_floor) {
-    CutOffVision(c_player.GetPosition(), c_player.GetFront(), s.pos, s.should_render);
+  //frametime = 0.0000016f;
+  for (auto& s : floor.m) {
+    CutOffVision(player.camera.GetPosition(), player.camera.GetDirection(), glm::vec3(s.model[3][0], s.model[3][1], s.model[3][2]), s.should_render);
   }
-
-  entity_player.pos = c_player.GetPosition();
 
   ProcessingEnemies(frametime);
   ProcessingBullets(frametime);
   ProcessingPlayer(frametime);
 
-  cannon_pos = glm::vec3(0.0f);
-
-  cannon_pos = ((c_player.GetPosition() + c_player.GetFront() * 0.5f) + glm::normalize(glm::cross(c_player.GetFront(), c_player.GetUp())) * 0.25f) - c_player.GetUp() * 0.25f;
-
   if (viewing) {
     c_global.Update(GetAspectRatio());
     u_view.value = c_global.GetView();
     u_projection.value = c_global.GetProjection();
-    u_view_pos.value = c_player.GetPosition();
+    u_view_pos.value = player.camera.GetPosition();
   }
 
   u_model.value = glm::mat4(1.0f);
-  u_flash.position.value = c_player.GetPosition();
-  u_flash.direction.value = c_player.GetFront() + glm::vec3(0.0f, glm::abs((float)sin(glfwGetTime()) * 15.0f * frametime), 0.0f);
+  u_flash.position.value = player.camera.GetPosition();
+  u_flash.direction.value = player.camera.GetDirection() + glm::vec3(0.0f, glm::abs((float)sin(glfwGetTime()) * 15.0f * frametime), 0.0f);
 
   
 }
@@ -533,16 +590,15 @@ void LabX5::Rendering() {
   t_floor.Bind();
   t_floor.Activate();
   u_map.diffuse.value = u_map.specular.value = t_floor.Slot();
-  u_map.shininess.value = 4.0f;
+  u_map.shininess.value = 64.0f;
   Log::err(s_global.SetStructure(u_map));
-  for (auto& member : p_floor) {
+  for (auto& member : floor.m) {
     if (member.should_render) {
-      u_model.value = glm::translate(glm::mat4(1.0f), member.pos);
+      u_model.value = member.model;
       Log::err(s_global.SetUniform(u_model));
       glDrawArrays(GL_TRIANGLES, 0, 36);
     }
   }
-
 
   // Rendering the objects
   t_wall.Bind();
@@ -550,13 +606,10 @@ void LabX5::Rendering() {
   u_map.diffuse.value = u_map.specular.value = t_wall.Slot();
   u_map.shininess.value = 4.0f;
   Log::err(s_global.SetStructure(u_map));
-  for (auto& o : World) {
-    if (o.should_render) {
-      u_model.value = glm::translate(glm::mat4(1.0f), o.pos);
-      u_model.value = glm::scale(u_model.value, o.size * 2.0f);
-      Log::err(s_global.SetUniform(u_model));
-      glDrawArrays(GL_TRIANGLES, 0, 36);
-    }
+  for (auto& o : world.m) {
+    u_model.value = o.model;
+    Log::err(s_global.SetUniform(u_model));
+    glDrawArrays(GL_TRIANGLES, 0, 36);
   }
  
   // Rendering enemie
@@ -566,7 +619,7 @@ void LabX5::Rendering() {
   u_map.shininess.value = 16.0f;
   Log::err(s_global.SetStructure(u_map));
   for (auto& e : enemies) {
-    if (e.active && e.should_render) {
+    if (e.should_render) {
       u_model.value = glm::translate(glm::mat4(1.0f), e.pos);
       u_model.value = glm::scale(u_model.value, GLOBAL::ENTITY_SIZE);
       Log::err(s_global.SetUniform(u_model));
@@ -596,7 +649,7 @@ void LabX5::Rendering() {
   }
 
   // Draw reticle
-  u_model.value = glm::translate(glm::mat4(1.0f), c_player.GetPosition() + c_player.GetFront());
+  u_model.value = glm::translate(glm::mat4(1.0f), player.camera.GetPosition() + player.camera.GetDirection());
   u_model.value = glm::scale(u_model.value, glm::vec3(0.005f));
   Log::err(s_global.SetUniform(u_model));
   glDrawArrays(GL_TRIANGLES, 0, 36);

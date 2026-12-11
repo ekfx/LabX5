@@ -13,10 +13,10 @@ struct ObjectProperties {
 
 struct ObjectModel {
   glm::mat4 model;
-  //bool active;
+  bool should_render;
 };
 
-inline void ObjectCalc(const ObjectModel& om, const ObjectProperties& op, bool reset = true) {
+inline void ObjectCalc(ObjectModel& om, const ObjectProperties& op, bool reset = true) {
   if (reset) om.model = glm::mat4(1.0f);
   om.model = glm::translate(om.model, op.pos);
   om.model = glm::rotate(om.model, glm::radians(op.rot.w), glm::vec3(op.rot));

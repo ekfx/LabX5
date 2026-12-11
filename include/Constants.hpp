@@ -34,7 +34,7 @@ namespace PLAYER {
 namespace BULLET {
   inline short unsigned int MAXIMUM = 256;
   inline float SPEED = 30.0f;
-  inline float DAMAGE = 10.0f;
+  inline float DAMAGE = 5.0f;
   inline float FIRE_INTERVAL = 0.15f;
   inline float ANTIGRAVITY = 0.05f;
   inline glm::vec3 SIZE = glm::vec3(0.125f);
@@ -75,7 +75,7 @@ namespace LIGHT {
 
 // Enemies
 namespace ENEMY {
-  inline short unsigned int MAXIMUM = 64;
+  inline short unsigned int MAXIMUM = 8;
   inline float DISTANCE_ATTACK = 20.0f;
   inline float FOV = 60.0f;
   inline float SPEED = 1.5f;

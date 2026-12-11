@@ -79,29 +79,11 @@ struct LabX5 : public Application {
   Camera                  c_global;
 
   // Player
-  Camera                  c_player;
   bool                    playing;
   float                   player_speed;
-  Body                    player;
-  entity3d                entity_player;
   int                     last_jump;
   float                   jump_power;
-  float                   life;
-  float                   zoom;
-  glm::vec3               player_dir;
 
-  // Bullets
-  float                   last_fired;
-  size_t                  fired_bullets;
-  float                   last_recharged;
-  glm::vec3               cannon_pos;
-  std::vector<Bullet>     Bullets;
-
-  // World Objects
-  std::vector<obj3d>      World;
-
-  // Enemies
-  std::vector<entity3d>   Enemies;
   float                   last_enemy_fire = 0.0f;
   size_t                  count;
 
@@ -109,7 +91,7 @@ struct LabX5 : public Application {
   std::vector<spot3d>  p_floor;
 
   Player player;
-  std::vector<Bullet> bullets;
+  std::vector<Bullet_> bullets;
   std::vector<Enemy> enemies;
   struct {std::vector<ObjectModel> m; std::vector<ObjectProperties> p;} world;
   struct {std::vector<ObjectModel> m; std::vector<ObjectProperties> p;} floor;
@@ -128,11 +110,19 @@ struct LabX5 : public Application {
   void InitBuffers();
   void InitTextures();
   void InitCardData();
+
+  void InitEnemies();
+  void InitBullets();
+  void InitPlayer();
+  void InitWorld();
   void InitData();
 
   void ProcessingEnemies(float frametime);
   void ProcessingBullets(float frametime);
   void ProcessingPlayer(float frametime);
+  //void ProcessingWorld(float frametime); // there's no need to exist
+                                           // since its vector already 
+                                           // is called in other functions
 
   void Initialize() override;
   void Input(Keyboard& keyboard, Mouse& mouse, float frametime) override;

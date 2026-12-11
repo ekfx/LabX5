@@ -84,7 +84,7 @@ inline std::vector<unsigned int> GenerateSphere(std::vector<glm::vec3>& vertices
       vert.z = (radius.z * sin(phi)) * sin(theta);
       vertices.push_back(vert);
       //vert = glm::normalize(vert);
-      vertices.push_back(vert);
+      vertices.push_back(-vert);
       vertices.push_back(glm::vec3((1.0f / nSectors) * j * vert.x * 0.15f, (1.0f / nStacks) * i, 1.0f));
 
       // Indexes

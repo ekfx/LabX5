@@ -8,6 +8,7 @@
 struct Player {
   Camera camera;
   glm::vec3 pos, dir;
+  glm::vec3 head, foot;
 
   std::int8_t life;
   std::int8_t armor;

@@ -15,6 +15,7 @@ inline size_t FindInactive(const std::vector<T>& array) {
     if (!member.active) return i;
     i++;
   }
+  return -1;
 }
 
 // checks if entity1 is inside entity0 vision
@@ -49,8 +50,7 @@ struct _3D { glm::vec3 pos; glm::vec3 size; };
 
 template<class T>
 concept O3D = requires (T t) 
-{ {t.pos}; {t.size}; } ||
-{ {std::is_same_v<T, _3D>} };
+{ {t.pos}; {t.size}; };
 
 template<O3D T1, O3D T2>
 inline bool Collides(T1 a, T2 b) {
