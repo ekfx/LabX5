@@ -13,6 +13,10 @@
 #include "Data.hpp"
 #include "Constants.hpp"
 #include "Initializer.hpp"
+#include "Bullet.hpp"
+#include "Enemy.hpp"
+#include "Object.hpp"
+#include "Player.hpp"
 
 /*
   * i_ index
@@ -52,9 +56,8 @@ struct LabX5 : public Application {
   GL::Texture             t_bullet;
   GL::Texture             t_enemie;
   GL::Texture             t_light;
-  GL::Texture             t_sky;
   
-  GL::PointLight          u_points[U_POINTS_SIZE];
+  GL::PointLight          u_points[LIGHT::U_POINTS_SIZE];
   GL::SpotLight           u_flash;
   GL::DirectionalLight    u_sun;
   GL::LightingMap         u_map;
@@ -104,6 +107,12 @@ struct LabX5 : public Application {
 
   // Environment
   std::vector<spot3d>  p_floor;
+
+  Player player;
+  std::vector<Bullet> bullets;
+  std::vector<Enemy> enemies;
+  struct {std::vector<ObjectModel> m; std::vector<ObjectProperties> p;} world;
+  struct {std::vector<ObjectModel> m; std::vector<ObjectProperties> p;} floor;
   /// END GAME DATA
   //////////////////////////////////////
 
@@ -113,6 +122,7 @@ struct LabX5 : public Application {
 
   //////////////////////////////////////
   /// START METHODS
+  std::pair<GLuint, int> LoadTexture2D(const std::string& path);
   void InitInterface();
   void InitShaders();
   void InitBuffers();

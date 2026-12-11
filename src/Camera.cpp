@@ -165,6 +165,11 @@ glm::vec3 &Camera::GetFront()
   return front;
 }
 
+glm::vec3 &Camera::GetDirection()
+{
+  return front;
+}
+
 glm::vec3 &Camera::GetRight()
 {
   return right;

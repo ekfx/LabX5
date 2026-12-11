@@ -52,6 +52,19 @@ int GL::Texture::Slot() {
   return (slot - GL_TEXTURE0);
 }
 
+GLuint GL::Texture::MoveID() {
+  GLuint id_ = id;
+  id = 0;
+  return id_;
+}
+
+void GL::Texture::ChangeID(const std::pair<GLuint, int>& tex) {
+  slot = tex.second;
+  if (id == 0) {
+    id = tex.first;
+  }
+}
+
 void GL::Texture::Activate()
 {
   glActiveTexture(slot);

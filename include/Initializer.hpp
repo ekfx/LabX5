@@ -13,7 +13,49 @@ namespace Init {
   typedef std::pair<std::string, std::string> (*interpreter_callback)(const std::string&, const std::string&);
   typedef std::unordered_map<std::string, std::string> table;
 
-  inline std::unordered_map<std::string, std::string> parse_file(const std::string& path, interpreter_callback callback) {
+  inline std::pair<std::string, std::string> Interpreter(const std::string& path, const std::string& line) {
+    /*
+     *  # Commentary
+     *  key = value 
+     *
+     *  #Commentary
+     *  key=value
+     * */
+   
+    if (line.empty() || line[0] == '#') return {{},{}};
+   
+    std::string proc_line;
+    proc_line.clear();
+   
+    for (size_t i = 0; i < line.size(); i++) {
+      if (line[i] != ' ') {
+        proc_line += line[i];
+      }
+    }
+   
+    std::string key, value;
+    bool fkey = false;
+    key.clear();
+    value.clear();
+   
+    for (size_t i = 0; i < proc_line.size(); i++) {
+      if (proc_line[i] != '=' && fkey == false) {
+        key += proc_line[i];
+      } else {
+        fkey = true;
+      } 
+   
+      if (proc_line[i] != '=' && proc_line[i] != '#' && fkey == true) {
+        value += proc_line[i];
+      }
+    }
+   
+    std::cout << key << "=" << value << std::endl;
+   
+    return {key,value};
+  }
+
+  inline std::unordered_map<std::string, std::string> ParseFile(const std::string& path, interpreter_callback callback = &Interpreter) {
     std::filesystem::path f_path = path;
     f_path.make_preferred();  
 

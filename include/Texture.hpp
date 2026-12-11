@@ -4,6 +4,8 @@
 #include "Errors.hpp"
 #include "Log.hpp"
 
+#include <utility>
+
 template <typename T>
 concept IMAGE = requires(const T &obj) {
   { obj.width };
@@ -17,7 +19,7 @@ namespace GL
 class Texture
 {
 private:
-  GLuint id;
+  GLuint id = 0;
   int slot;
   int target;
   ERR log;
@@ -26,11 +28,13 @@ private:
 
 public:
   int Slot();
+  GLuint MoveID();
 
   void Activate();
   void Bind();
   void Unbind();
   void Destroy();
+  void ChangeID(const std::pair<GLuint, int>& tex);
 
   template <IMAGE T>
   Texture(const int &texture_target, const int &texture_slot, const int &depth, T &img)

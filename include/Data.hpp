@@ -29,7 +29,6 @@ struct Bullet {
 
 struct entity3d {
   glm::vec3 pos;
-  glm::vec3 size;
   glm::vec3 dir;
   float life;
   bool active;

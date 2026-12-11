@@ -64,6 +64,7 @@ public:
   glm::mat4 &GetProjection();
   glm::vec3 &GetPosition();
   glm::vec3 &GetFront();
+  glm::vec3 &GetDirection();
   glm::vec3 &GetRight();
   glm::vec3 &GetUp();
   float GetFOV();
