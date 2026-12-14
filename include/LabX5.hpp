@@ -90,8 +90,9 @@ struct LabX5 : public Application {
   std::vector<BULLET::Bullet> bullets;
   BULLET::Bullets _bullets_;
   ENEMY::Enemies enemies;
-  struct {std::vector<ObjectModel> m; std::vector<ObjectProperties> p;} world;
-  struct {std::vector<ObjectModel> m; std::vector<ObjectProperties> p;} floor;
+  OBJECT::Objects objects;
+  struct {std::vector<OBJECT::ObjectModel> m; std::vector<OBJECT::ObjectProperties> p;} world;
+  struct {std::vector<OBJECT::ObjectModel> m; std::vector<OBJECT::ObjectProperties> p;} floor;
   /// END GAME DATA
   //////////////////////////////////////
 

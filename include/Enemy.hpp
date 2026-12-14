@@ -100,12 +100,14 @@ inline void UpdatePosition(Enemy& e, float frametime) {
 
 // returns true if is seeing the target
 inline bool UpdateTarget(Enemy& e, const glm::vec3& target_pos) {
-  if (glm::dot(e.pos - target_pos, e.dir) <= cos(ENEMY::FOV)) {
-    e.dir = glm::normalize((e.pos - target_pos) * glm::vec3(1.0f, 0.0f, 1.0f));
-    if (glm::distance(e.pos, target_pos) >= ENEMY::DISTANCE_ATTACK)
+  if (glm::dot(target_pos - e.pos, e.dir) >= cos(ENEMY::FOV)) {
+    e.dir = glm::normalize((target_pos - e.pos) * glm::vec3(1.0f, 0.0f, 1.0f));
+
+    if (glm::distance(e.pos, target_pos) <= ENEMY::DISTANCE_ATTACK)
       return true;
     else 
       return false;
+
   } else {
     return false;
   }

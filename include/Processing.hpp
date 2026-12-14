@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Constants.hpp"
+#include "Object.hpp"
 
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
@@ -45,7 +46,7 @@ inline void CutOffVision(const glm::vec3& viewer_position, const glm::vec3& view
 inline bool CollideBounds(const glm::vec3& position) {
   return (position.x >= GLOBAL::FRONT * -1.0f || position.x <= GLOBAL::FRONT ||
           position.z <= GLOBAL::BACK * -1.0f || position.z >= GLOBAL::BACK ||  
-          position.y >= GLOBAL::TOP    || position.y <= WORLD::CUBE_RADIUS);
+          position.y >= GLOBAL::TOP    || position.y <= OBJECT::CUBE_RADIUS);
 }
 
 struct _3D { 

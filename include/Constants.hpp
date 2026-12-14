@@ -43,11 +43,6 @@ namespace GLOBAL {
   inline glm::vec3 ENTITY_SIZE = glm::vec3(0.5f, PLAYER::HEIGHT, 0.5f); 
 }
 
-namespace WORLD {
-  inline short unsigned int MAXIMUM = 32;
-  inline float CUBE_RADIUS = 0.5f;
-}
-
 namespace CAMERA {
   inline float FOV = 90.0f;
   inline float FOV_ZOOM = 30.0f;

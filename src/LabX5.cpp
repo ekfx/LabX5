@@ -211,56 +211,8 @@ void LabX5::InitPlayer() {
 }
 
 void LabX5::InitWorld(){
-  auto setting_world = Init::ParseFile("settings/world.ini");
-  std::cout << setting_world.size() << "\n";
-
-  for (const auto& member : setting_world) {
-    std::string str = member.first;
-    bool open_ = false;
-    bool valuef = false;
-
-    std::string value_str;
-
-    float array[10];
-
-    int j = 0;
-    for (int i = 0; i < str.size(); i++) {
-      if (str[i] == '(') {
-        open_ = true;
-      }
-      else if (str[i] == ')') {
-        open_ = false;
-      } else {
-        if (str[i] != ',' && str[i] != ')' && str[i] != '(') {
-          valuef = true;
-        }
-        else  {
-          valuef = false;
-        }
-
-        if (valuef) {
-          value_str += str[i];
-        } else {
-          array[j] = std::stof(value_str);
-          j++;
-          value_str.clear();
-          open_ = false;
-          valuef = false;
-        }
-      }
-    }
-
-    ObjectModel objm;
-    ObjectProperties objp;
-    objp.pos = glm::vec3(array[0], array[1], array[2]);
-    objp.size = glm::vec3(array[3], array[4], array[5]);
-    objp.rot = glm::vec4(array[6], array[7], array[8], array[9]);
-
-    ObjectCalc(objm, objp, true);
-
-    world.m.push_back(objm);
-    world.p.push_back(objp);
-  }
+  auto setting_objects = Init::ParseFile("settings/objects.ini");
+  objects.Initialize(setting_objects);
 
   for (int i = GLOBAL::FRONT; i < GLOBAL::BACK; i++) {
     for (int j = GLOBAL::FRONT; j < GLOBAL::BACK; j++) {
@@ -373,14 +325,14 @@ void LabX5::ProcessingEnemies(float frametime) {
       ENEMY::UpdatePosition(e, frametime);
 
       CutOffVision(player.camera.GetPosition(), player.camera.GetDirection(), e.pos, e.should_render);
-      /*
+      
       if (ENEMY::UpdateTarget(e, player.pos) && glfwGetTime() - last_enemy_fire >= BULLET::FIRE_INTERVAL) {
         _bullets_.Shoot(e.pos, e.dir);
         last_enemy_fire = glfwGetTime();
-      }*/
+      }
       
       // makes walk and collision
-      for (auto& o : world.p) {
+      for (auto& o : objects.properties) {
         if (Collides({e.pos, GLOBAL::ENTITY_SIZE},{o.pos, o.size})) {
           ENEMY::UpdateCollisionBehavior(e, frametime);
         }
@@ -408,7 +360,7 @@ void LabX5::ProcessingBullets(float frametime) {
       CutOffVision(player.camera.GetPosition(), player.camera.GetDirection(), b.pos, b.should_render);
 
       // deactives if collide with a object
-      for (auto& o : world.p) {
+      for (auto& o : objects.properties) {
         if (Collides({b.pos, BULLET::SIZE},{o.pos, o.size * 0.5f})) {
           BULLET::UpdateState(b, false);
         }
@@ -454,7 +406,7 @@ void LabX5::ProcessingPlayer(float frametime) {
     }
 
     bool none = true;
-    for (auto& o : world.p) {
+    for (auto& o : objects.properties) {
       if (Collides({player.pos, GLOBAL::ENTITY_SIZE}, {o.pos, o.size * 0.5f})) {
         player.pos -= player.dir * PHYSICS::COLLISION_MULTIPLIER * frametime;
 
@@ -580,7 +532,7 @@ void LabX5::Rendering() {
   u_map.diffuse.value = u_map.specular.value = t_wall.Slot();
   u_map.shininess.value = 4.0f;
   Log::err(s_global.SetStructure(u_map));
-  for (auto& o : world.m) {
+  for (auto& o : objects.models) {
     u_model.value = o.model;
     Log::err(s_global.SetUniform(u_model));
     glDrawArrays(GL_TRIANGLES, 0, 36);
