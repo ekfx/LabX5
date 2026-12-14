@@ -30,21 +30,12 @@ namespace PLAYER {
   inline short unsigned int MAGAZINE_SIZE = 240;
 }
 
-// Bullets
-namespace BULLET {
-  inline short unsigned int MAXIMUM = 256;
-  inline float SPEED = 30.0f;
-  inline float DAMAGE = 5.0f;
-  inline float FIRE_INTERVAL = 0.15f;
-  inline float ANTIGRAVITY = 0.05f;
-  inline glm::vec3 SIZE = glm::vec3(0.125f);
-}
-
 namespace GLOBAL {
   inline int FRONT = -20;
   inline int BACK = 20;
   inline float TOP = 100.0f;
   inline float BOTTOM = 0.0f;
+  inline float DEF_BOTTOM = 0.0f;
 
   inline float POOR_CULLING = 0.25f;
   inline float BACK_DRAW_DISTANCE = 5.0f;
@@ -64,7 +55,7 @@ namespace CAMERA {
 
 namespace PHYSICS {
   inline float SPEED_MULTIPLIER = 0.9999f;
-  inline float COLLISION_MULTIPLIER = 0.5f;
+  inline float COLLISION_MULTIPLIER = 10000.0f;
   inline float GRAVITY = 9.18f;
 }
 
@@ -73,13 +64,7 @@ namespace LIGHT {
   constexpr short unsigned int U_POINTS_SIZE = 10;
 }
 
-// Enemies
-namespace ENEMY {
-  inline short unsigned int MAXIMUM = 8;
-  inline float DISTANCE_ATTACK = 20.0f;
-  inline float FOV = 60.0f;
-  inline float SPEED = 1.5f;
-}
+
 
 // max values dont acts like constraints yet
 

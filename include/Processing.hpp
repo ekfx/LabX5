@@ -8,6 +8,8 @@
 #include <glm/vec4.hpp>
 #include <glm/matrix.hpp>
 
+#include <unordered_map>
+
 template<typename T>
 inline size_t FindInactive(const std::vector<T>& array) {
   size_t i = 0;
@@ -46,7 +48,10 @@ inline bool CollideBounds(const glm::vec3& position) {
           position.y >= GLOBAL::TOP    || position.y <= WORLD::CUBE_RADIUS);
 }
 
-struct _3D { glm::vec3 pos; glm::vec3 size; };
+struct _3D { 
+  glm::vec3 pos; 
+  glm::vec3 size; 
+};
 
 template<class T>
 concept O3D = requires (T t) 
@@ -69,4 +74,26 @@ inline bool Collides(_3D a, _3D b) {
          (((a.pos.x - a.size.x) <= (b.pos.x + b.size.x)) &&
          ((a.pos.y - a.size.y) <= (b.pos.y + b.size.y)) &&
          ((a.pos.z - a.size.z) <= (b.pos.z + b.size.z))));
+}
+
+inline glm::vec3 to_vec3(const std::string& str) {
+  std::string value = str;
+  std::string buf;
+  glm::vec3 v;
+  for (int i = 0; i < 3; i++) {
+    for (int j = 0; j < value.size(); j++) {
+      if (value[j] == '(') {
+        continue;
+      } else if (value[j] == ',' || value[j] == ')') {
+        break;
+      } else {
+        buf += value[j];
+      }
+    }
+
+    v[i] = std::stof(buf);
+    buf.clear();
+  }
+
+  return v;
 }

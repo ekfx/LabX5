@@ -49,9 +49,7 @@ namespace Init {
         value += proc_line[i];
       }
     }
-   
-    std::cout << key << "=" << value << std::endl;
-   
+      
     return {key,value};
   }
 

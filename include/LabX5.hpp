@@ -10,7 +10,6 @@
 #include "GL/Shader.hpp"
 #include "Camera.hpp"
 #include "Processing.hpp"
-#include "Data.hpp"
 #include "Constants.hpp"
 #include "Initializer.hpp"
 #include "Bullet.hpp"
@@ -87,12 +86,10 @@ struct LabX5 : public Application {
   float                   last_enemy_fire = 0.0f;
   size_t                  count;
 
-  // Environment
-  std::vector<spot3d>  p_floor;
-
   Player player;
-  std::vector<Bullet_> bullets;
-  std::vector<Enemy> enemies;
+  std::vector<BULLET::Bullet> bullets;
+  BULLET::Bullets _bullets_;
+  ENEMY::Enemies enemies;
   struct {std::vector<ObjectModel> m; std::vector<ObjectProperties> p;} world;
   struct {std::vector<ObjectModel> m; std::vector<ObjectProperties> p;} floor;
   /// END GAME DATA
