@@ -28,12 +28,10 @@ inline float SPOT_Z = 0.0f;
 struct Enemy {
   glm::vec3 pos, dir;
 
-  std::float16_t life;
-  std::float16_t armor;
+  float life;
+  float armor;
 
-  std::float16_t last_fired;
-  std::float16_t last_recharged;
-  std::int16_t fired_bullets;
+  float last_fired;
 
   bool active; 
   bool should_render;

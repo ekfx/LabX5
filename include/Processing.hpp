@@ -81,20 +81,21 @@ inline glm::vec3 to_vec3(const std::string& str) {
   std::string value = str;
   std::string buf;
   glm::vec3 v;
-  for (int i = 0; i < 3; i++) {
-    for (int j = 0; j < value.size(); j++) {
-      if (value[j] == '(') {
-        continue;
-      } else if (value[j] == ',' || value[j] == ')') {
-        break;
-      } else {
-        buf += value[j];
-      }
-    }
 
-    v[i] = std::stof(buf);
-    buf.clear();
+  int i = 0;
+  for (int j = 0; j < value.size(); j++) {
+    if (value[j] == '(') {
+      continue;
+    } else if (value[j] == ',' || value[j] == ')') {
+      v[i] = std::stof(buf);
+      buf.clear();
+      i++;
+      continue;
+    } else {
+      buf += value[j];
+    }
   }
+
 
   return v;
 }

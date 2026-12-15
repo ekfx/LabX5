@@ -28,8 +28,14 @@
   * p_ positions
 */
 
-inline std::string InitializerIndex = "settings/global.ini";
-inline std::vector<std::string> InitializerPaths = {};
+// Structure to send data to gpu card via the UBO.
+// data like lighs and others that dont have to be send multiple times
+// per frame or needs multiple draw calls will not be here
+struct Pack {
+  glm::mat4 model;
+  float offset;
+  float shininess;
+};
 
 struct LabX5 : public Application {
   //////////////////////////////////////
@@ -63,7 +69,8 @@ struct LabX5 : public Application {
 
   GL::Constant<glm::vec3> u_view_pos;
 
-  Display hud;
+  std::vector<Pack>       ub_data;
+
   /// END GRAPHICS DATA
   //////////////////////////////////////
 
@@ -77,22 +84,15 @@ struct LabX5 : public Application {
   bool                    viewing;
   Camera                  c_global;
 
-  // Player
+  std::vector<std::string> init_paths;
+
   bool                    playing;
-  float                   player_speed;
-  int                     last_jump;
-  float                   jump_power;
 
-  float                   last_enemy_fire = 0.0f;
-  size_t                  count;
-
-  Player player;
-  std::vector<BULLET::Bullet> bullets;
-  BULLET::Bullets _bullets_;
+  PLAYER::Player player;
+  BULLET::Bullets bullets;
   ENEMY::Enemies enemies;
   OBJECT::Objects objects;
-  struct {std::vector<OBJECT::ObjectModel> m; std::vector<OBJECT::ObjectProperties> p;} world;
-  struct {std::vector<OBJECT::ObjectModel> m; std::vector<OBJECT::ObjectProperties> p;} floor;
+  OBJECT::Objects floor;
   /// END GAME DATA
   //////////////////////////////////////
 
@@ -103,24 +103,19 @@ struct LabX5 : public Application {
   //////////////////////////////////////
   /// START METHODS
   std::pair<GLuint, int> LoadTexture2D(const std::string& path);
+
   void InitInterface();
   void InitShaders();
   void InitBuffers();
   void InitTextures();
   void InitCardData();
-
-  void InitEnemies();
-  void InitBullets();
-  void InitPlayer();
-  void InitWorld();
+  
+  void InitPack();
   void InitData();
 
   void ProcessingEnemies(float frametime);
   void ProcessingBullets(float frametime);
   void ProcessingPlayer(float frametime);
-  //void ProcessingWorld(float frametime); // there's no need to exist
-                                           // since its vector already 
-                                           // is called in other functions
 
   void Initialize() override;
   void Input(Keyboard& keyboard, Mouse& mouse, float frametime) override;

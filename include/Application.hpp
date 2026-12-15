@@ -31,7 +31,8 @@ private:
   Window window_;
   Clock clock_;
   InputData input_;
-  bool close_all_ = false;
+  bool close_loop_ = false;
+  bool close_app_ = false;
 
   void Loop();
 
@@ -39,8 +40,9 @@ public:
   Application();
   ~Application();
 
-  void Run();
-  void Close();
+  bool Run();
+  void CloseLoop();
+  void CloseApplication();
 
   float GetAspectRatio();
   GLFWwindow* GetWindow();

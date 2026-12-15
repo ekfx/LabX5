@@ -47,11 +47,11 @@ Application::~Application() {
 
 void Application::Loop() {
   clock_.Run();
-  if (clock_.Tick(0.5f)) window_.SetTitle(std::string("FPS: " + std::to_string(clock_.FPS()) + " | MS: " + std::to_string(clock_.Frametime())));
+  if (clock_.Tick(1.5f)) window_.SetTitle(std::string("FPS: " + std::to_string(clock_.FPS()) + " | MS: " + std::to_string(clock_.Frametime())));
   window_.Refresh();
 }
 
-void Application::Run() {
+bool Application::Run() {
   Initialize();
   while (!window_.ShouldClose()) {
     Input(input_.keyboard_, input_.mouse_, clock_.Frametime());
@@ -60,11 +60,13 @@ void Application::Run() {
 
     Loop();
 
-    if (close_all_) {
+    if (close_loop_ || close_app_) {
       break;
     }
   }
   Release();
+
+  return !close_app_;
 }
 
 float Application::GetAspectRatio() {
@@ -75,6 +77,10 @@ GLFWwindow* Application::GetWindow() {
   return window_;
 }
 
-void Application::Close() {
-  close_all_ = true;
+void Application::CloseLoop() {
+  close_loop_ = true;
+}
+
+void Application::CloseApplication() {
+  close_app_ = true;
 }

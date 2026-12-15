@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <stdfloat>
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
@@ -7,30 +8,16 @@
 #include <glm/vec4.hpp>
 #include <glm/matrix.hpp>
 
-// player
-namespace PLAYER {
-  inline float JUMP_MARGIN = 0.1f;
-  inline float JUMP_INTERVAL = 0.25f;
-  inline float JUMP_INCREMENT = 0.15f;
-
-  inline float HEIGHT = 1.5f;
-  inline float WIDTH = 1.0f;
-  inline float HEIGHT_ARM = 0.1f;
-
-  inline float SPEED_FASTER = 4.0f;
-  inline float SPEED_DEFAULT = 2.0f;
-
-  inline float MAX_LIFE = 100.0f;
-  inline float ARMOR_DAMAGE_MULTIPLIER = 0.55f;
-
-  inline float CANNON_SIZE_X = 0.25f;
-  inline float CANNON_SIZE_Y = 0.25f;
-  inline float CANNON_SIZE_Z = 0.75f;
-  inline float RECHARGE_INTERVAL = 1.5f;
-  inline short unsigned int MAGAZINE_SIZE = 240;
-}
-
 namespace GLOBAL {
+  inline std::string GLOBAL_PATH = "settings/global.ini";
+  inline glm::vec3   LEVEL_CHANGER;
+  inline int         BULLET_PATH = 0;
+  inline int         ENEMY_PATH = 1;
+  inline int         OBJECT_PATH = 2;
+  inline int         PLAYER_PATH = 3;
+  inline int         NEXT_GAME = 4;
+  inline int         LEVEL_SPOT = 5;
+
   inline int FRONT = -20;
   inline int BACK = 20;
   inline float TOP = 100.0f;
@@ -40,17 +27,12 @@ namespace GLOBAL {
   inline float POOR_CULLING = 0.25f;
   inline float BACK_DRAW_DISTANCE = 5.0f;
 
-  inline glm::vec3 ENTITY_SIZE = glm::vec3(0.5f, PLAYER::HEIGHT, 0.5f); 
-}
-
-namespace CAMERA {
-  inline float FOV = 90.0f;
-  inline float FOV_ZOOM = 30.0f;
+  inline glm::vec3 ENTITY_SIZE = glm::vec3(0.5f, 1.5f, 0.5f); 
 }
 
 namespace PHYSICS {
   inline float SPEED_MULTIPLIER = 0.9999f;
-  inline float COLLISION_MULTIPLIER = 10000.0f;
+  inline float COLLISION_MULTIPLIER = 100000.0f;
   inline float GRAVITY = 9.18f;
 }
 

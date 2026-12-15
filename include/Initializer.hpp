@@ -58,12 +58,12 @@ namespace Init {
     f_path.make_preferred();  
 
     if (!std::filesystem::exists(f_path)) {
-      Log::err(ERR::FILE_DONT_EXISTS);
+      Log::errf(ERR::FILE_DONT_EXISTS, f_path.string());
       return {};
     }
 
     if (!callback) {
-      Log::err(ERR::NULL_CALLBACK);
+      Log::errf(ERR::NULL_CALLBACK, f_path.string());
       return {};
     }
 
