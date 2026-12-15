@@ -99,3 +99,7 @@ inline glm::vec3 to_vec3(const std::string& str) {
 
   return v;
 }
+
+inline bool IsSeeing(const glm::vec3& pos, const glm::vec3& dir, const glm::vec3& target_pos, float fov) {
+  return (glm::dot(target_pos - pos, dir) >= cos(fov));
+}

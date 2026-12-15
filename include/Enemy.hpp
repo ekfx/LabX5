@@ -13,8 +13,11 @@ namespace ENEMY {
 inline const short unsigned int MAXIMUM = 128;
 inline short unsigned int COUNT = 0;
 inline float DISTANCE_ATTACK = 20.0f;
+inline float DISTANCE_OUT = DISTANCE_ATTACK * 0.1f;
 inline float FOV = 60.0f;
 inline float SPEED = 1.5f;
+inline float SPEED_FASTER = SPEED * 1.5f;
+inline float SPEED_SLOWER = SPEED * 0.8f;
 inline float HEIGHT = 1.5f;
 inline float LIFE = 100.0f;
 
@@ -28,6 +31,7 @@ inline float SPOT_Z = 0.0f;
 struct Enemy {
   glm::vec3 pos, dir;
 
+  float speed;
   float life;
   float armor;
 
@@ -69,6 +73,7 @@ struct Enemies {
         instances[i].active = true;
         instances[i].should_render = true;
         instances[i].life = ENEMY::LIFE;
+        instances[i].speed = ENEMY::SPEED;
       }
     } else if (ENEMY::RANDOM_SPOTS){
       for (size_t i = 0; i < ENEMY::COUNT; i++) {
@@ -78,6 +83,7 @@ struct Enemies {
         instances[i].active = true;
         instances[i].should_render = true;
         instances[i].life = ENEMY::LIFE;
+        instances[i].speed = ENEMY::SPEED;
       }
     } else {
       for (size_t i = 0; i < ENEMY::COUNT; i++) {
@@ -87,13 +93,14 @@ struct Enemies {
         instances[i].active = true;
         instances[i].should_render = true;
         instances[i].life = ENEMY::LIFE;
+        instances[i].speed = ENEMY::SPEED;
       }
     }
   }
 };
 
 inline void UpdatePosition(Enemy& e, float frametime) {
-  e.pos += e.dir * ENEMY::SPEED * frametime;
+  e.pos += e.dir * e.speed * frametime;
 }
 
 // returns true if is seeing the target

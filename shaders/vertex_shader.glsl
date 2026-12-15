@@ -11,6 +11,13 @@ out vec3 normal;
 out vec2 TexCoord;
 out vec3 frag_pos;
 
+/*
+layout(std430, binding = 5) buffer b_models {
+  mat4 model;
+  float offset;
+};
+*/
+
 void main() {
   gl_Position = u_projection * u_view * u_model * vec4(aPos, 1.0);
   frag_pos = vec3(u_model * vec4(aPos, 1.0));

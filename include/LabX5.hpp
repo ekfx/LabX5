@@ -28,7 +28,7 @@
   * p_ positions
 */
 
-// Structure to send data to gpu card via the UBO.
+// Structure to send data to gpu card via the SSBO.
 // data like lighs and others that dont have to be send multiple times
 // per frame or needs multiple draw calls will not be here
 struct Pack {
@@ -69,7 +69,13 @@ struct LabX5 : public Application {
 
   GL::Constant<glm::vec3> u_view_pos;
 
-  std::vector<Pack>       ub_data;
+  /*
+  GL::Buffer              ssbo;
+  std::vector<Pack>       ssbo_data;
+  size_t                  ssbo_enemies;
+  size_t                  ssbo_objects;
+  size_t                  ssbo_floor;
+  */
 
   /// END GRAPHICS DATA
   //////////////////////////////////////

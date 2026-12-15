@@ -8,10 +8,6 @@
 #include "Processing.hpp"
 
 namespace PLAYER {
-inline float              JUMP_MARGIN = 0.1f;
-inline float              JUMP_INTERVAL = 0.25f;
-inline float              JUMP_INCREMENT = 0.15f;
-
 inline glm::vec3          SIZE;
 inline float              HEIGHT_ARM = 0.1f;
 
@@ -25,6 +21,7 @@ inline glm::vec3          CANNON_SIZE = glm::vec3(0.25f, 0.25f, 0.75f);
 inline float              RECHARGE_INTERVAL = 1.5f;
 inline short unsigned int MAGAZINE_SIZE = 240;
 inline glm::vec3          POS;
+inline float              PLAYER_FOV;
 
 struct Player {
   Camera camera;
@@ -45,9 +42,6 @@ struct Player {
   ~Player() {}
 
   void Initialize(const std::unordered_map<std::string, std::string>& setting_player) {
-    JUMP_MARGIN             = std::stof(setting_player.at(std::string("JUMP_MARGIN")));
-    JUMP_INTERVAL           = std::stof(setting_player.at(std::string("JUMP_INTERVAL")));
-    JUMP_INCREMENT          = std::stof(setting_player.at(std::string("JUMP_INCREMENT")));
     SIZE                    = to_vec3(setting_player.at(std::string("SIZE")));
     HEIGHT_ARM              = std::stof(setting_player.at(std::string("HEIGHT_ARM")));
     SPEED_FASTER            = std::stof(setting_player.at(std::string("SPEED_FASTER")));
@@ -58,7 +52,9 @@ struct Player {
     RECHARGE_INTERVAL       = std::stof(setting_player.at(std::string("RECHARGE_INTERVAL")));
     MAGAZINE_SIZE           = std::stof(setting_player.at(std::string("MAGAZINE_SIZE")));
     POS                     = to_vec3(setting_player.at(std::string("POS")));
+    PLAYER_FOV              = std::stof(setting_player.at(std::string("FOV")));
 
+    camera.Set(FOV, PLAYER_FOV);
     size = SIZE;
     POS = POS + glm::vec3(0.0f, SIZE.y, 0.0f);                               
     pos = POS;                               
@@ -88,19 +84,6 @@ struct Player {
     head = camera.GetPosition();
     foot = camera.GetPosition();
     foot.y -= SIZE.y;
-  
-    /*
-    // adds jump to position and gravity to jump power
-    if (jump_power > 0.0f) {
-      jump_power -= PHYSICS::GRAVITY * frametime;
-    } else {
-      jump_power = 0.0f;
-    }
-   
-    if (pos.y > GLOBAL::BOTTOM) {
-      pos.y += jump_power * frametime;
-    }
-    */
    
     if (life <= 0.0f) {
       pos = POS;

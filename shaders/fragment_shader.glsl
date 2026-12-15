@@ -22,9 +22,9 @@ void main() {
   Directions dir;  
   Maps map;
 
-  map.map_diffuse = texture(u_map.diffuse, TexCoord * vec2(-0.5, 1.0));
+  map.map_diffuse = texture(u_map.diffuse, (TexCoord * vec2(1.0, 1.0)) + vec2(-0.0, 0.0));
   map.map_diffuse = (map.map_diffuse - 0.5) * 5.0 + 0.5;
-  map.map_specular = texture(u_map.specular, TexCoord * vec2(-0.5, 1.0));
+  map.map_specular = texture(u_map.specular, (TexCoord * vec2(1.0, 1.0)) + vec2(-0.0, 0.0));
   map.shininess = u_map.shininess;
 
   dir = calculate_directions(vec4(u_sun.direction, 0.0), frag_pos, u_view_pos, normal);

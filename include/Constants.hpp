@@ -18,22 +18,22 @@ namespace GLOBAL {
   inline int         NEXT_GAME = 4;
   inline int         LEVEL_SPOT = 5;
 
-  inline int FRONT = -20;
-  inline int BACK = 20;
-  inline float TOP = 100.0f;
-  inline float BOTTOM = 0.0f;
-  inline float DEF_BOTTOM = 0.0f;
+  inline int         FRONT = -15;
+  inline int         BACK = 15;
+  inline float       TOP = 100.0f;
+  inline float       BOTTOM = 0.0f;
+  inline float       DEF_BOTTOM = 0.0f;
 
-  inline float POOR_CULLING = 0.25f;
-  inline float BACK_DRAW_DISTANCE = 5.0f;
+  inline float       POOR_CULLING = 0.25f;
+  inline float       BACK_DRAW_DISTANCE = 5.0f;
 
-  inline glm::vec3 ENTITY_SIZE = glm::vec3(0.5f, 1.5f, 0.5f); 
+  inline glm::vec3   ENTITY_SIZE = glm::vec3(0.5f, 1.5f, 0.5f); 
 }
 
 namespace PHYSICS {
-  inline float SPEED_MULTIPLIER = 0.9999f;
-  inline float COLLISION_MULTIPLIER = 100000.0f;
-  inline float GRAVITY = 9.18f;
+  inline float       SPEED_MULTIPLIER = 0.9999f;
+  inline float       COLLISION_MULTIPLIER = 50000.0f;
+  inline float       GRAVITY = 9.18f;
 }
 
 // Glboa Light settings

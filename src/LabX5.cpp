@@ -210,6 +210,8 @@ void LabX5::InitData() {
 
   GLOBAL::GLOBAL_PATH = init_paths[GLOBAL::NEXT_GAME];
   GLOBAL::LEVEL_CHANGER = to_vec3(init_paths[GLOBAL::LEVEL_SPOT]);
+
+  playing = true;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -217,7 +219,51 @@ void LabX5::InitData() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::InitPack() {
+  /*
+  int n_total_tex = 2;
+  int k = 0;
+  float offset = (1.0f / n_total_tex) * k * -1.0f;
 
+  auto buffer_size = enemies.instances.size() + objects.models.size() + floor.models.size();
+  ssbo_data.resize(buffer_size);
+  std::cout << "Buffer Size: " << ssbo_data.size() << std::endl;
+  std::cout << "Struct alignment: " << alignof(Pack) << std::endl;
+  std::cout << "Size of the Buffer: " << buffer_size * sizeof(Pack) << " bytes" << std::endl;
+  
+  ssbo_enemies = 0;
+  int j = 0;
+  k++;
+  offset = (1.0f / n_total_tex) * k * -1.0f;
+  for (int i = j; i < enemies.instances.size() + j; i++) {
+    ssbo_data[i].model = glm::translate(glm::mat4(1.0f), enemies.instances[i].pos);
+    ssbo_data[i].offset = offset;
+    j = (i == enemies.instances.size() + j - 1) ? i : 0;
+  }
+
+  ssbo_objects = j;
+  k++;
+  offset = (1.0f / n_total_tex) * k * -1.0f;
+  for (int i = j; i < objects.models.size() + j; i++) {
+    ssbo_data[i].model = objects.models[i].model;
+    ssbo_data[i].offset = offset;
+    j = (i == objects.models.size() + j - 1) ? i : 0;
+  }
+
+  ssbo_floor = j;
+  k++;
+  offset = (1.0f / n_total_tex) * k * -1.0f;
+  for (int i = j; i < floor.models.size() + j; i++) {
+    ssbo_data[i].model = floor.models[i].model;
+    ssbo_data[i].offset = offset;
+    j = (i == floor.models.size() + j - 1) ? i : 0;
+  }
+
+  ssbo.SetTarget(GL_SHADER_STORAGE_BUFFER);
+  ssbo.Bind();
+    ssbo.Data(ssbo_data.size(), &ssbo_data[0], GL_DYNAMIC_DRAW);
+    ssbo.BindBase(5);
+  ssbo.Unbind();
+  */
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -233,6 +279,7 @@ void LabX5::Initialize() {
   InitBuffers();
   InitTextures();
   InitCardData();
+  InitPack();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -240,9 +287,7 @@ void LabX5::Initialize() {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
 void LabX5::Input(Keyboard& keyboard, Mouse& mouse, float frametime) {
-  if (keyboard.GetKey(GLFW_KEY_LEFT_ALT) && keyboard.GetKey(GLFW_KEY_F4)) {
-    CloseApplication();
-  }
+
 
   if (keyboard.GetKey(GLFW_KEY_P)) {
     viewing = false;
@@ -314,6 +359,13 @@ void LabX5::ProcessingEnemies(float frametime) {
       if (ENEMY::UpdateTarget(e, player.pos) && glfwGetTime() - e.last_fired >= BULLET::FIRE_INTERVAL) {
         bullets.Shoot(e.pos, e.dir);
         e.last_fired = glfwGetTime();
+        e.speed = ENEMY::SPEED;
+      } else if (IsSeeing(e.pos, e.dir, player.pos, ENEMY::FOV) && !IsSeeing(player.pos,player.camera.GetDirection(), e.pos, PLAYER::PLAYER_FOV)) {
+        e.speed = ENEMY::SPEED_FASTER;
+      } else if (glm::distance(e.pos, player.pos) <= ENEMY::DISTANCE_OUT) {
+        e.speed = ENEMY::SPEED_FASTER * -1.0f;
+      } else {
+        e.speed = ENEMY::SPEED_SLOWER;
       }
       
       // makes walk and collision
@@ -332,6 +384,10 @@ void LabX5::ProcessingEnemies(float frametime) {
       ENEMY::UpdateRenderState(e, false);
     }
   }
+
+  
+
+  //glBufferSubData(ssbo.GetTarget(), ssbo_enemies, enemies.instances.size(), &enemies)
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -447,21 +503,26 @@ void LabX5::Rendering() {
   Log::err(s_global.SetUniform(u_view));
   Log::err(s_global.SetUniform(u_projection)); 
 
+
   a_cube.Bind();
 
+  //a_flat.Bind();
   // floor
   t_floor.Bind();
   t_floor.Activate();
   u_map.diffuse.value = u_map.specular.value = t_floor.Slot();
   u_map.shininess.value = 64.0f;
+  //glDrawArraysInstanced(GL_TRIANGLES, 0, ssbo_data.size() * 3, ssbo_data.size());
   Log::err(s_global.SetStructure(u_map));
   for (auto& member : floor.models) {
     if (member.should_render) {
       u_model.value = member.model;
       Log::err(s_global.SetUniform(u_model));
-      //glDrawArrays(GL_TRIANGLES, 0, 36);
+      glDrawArrays(GL_TRIANGLES, 0, 36);
     }
   }
+
+  //a_flat.Unbind();
 
   // Rendering the objects
   t_wall.Bind();
@@ -472,12 +533,12 @@ void LabX5::Rendering() {
   for (auto& o : objects.models) {
     u_model.value = o.model;
     Log::err(s_global.SetUniform(u_model));
-    //glDrawArrays(GL_TRIANGLES, 0, 36);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
   }
 
   u_model.value = glm::translate(glm::mat4(1.0f), GLOBAL::LEVEL_CHANGER);
   Log::err(s_global.SetUniform(u_model));
-  //glDrawArrays(GL_TRIANGLES, 0, 36);
+  glDrawArrays(GL_TRIANGLES, 0, 36);
 
   // Rendering enemie
   t_enemie.Bind();
@@ -490,7 +551,7 @@ void LabX5::Rendering() {
       u_model.value = glm::translate(glm::mat4(1.0f), e.pos);
       u_model.value = glm::scale(u_model.value, GLOBAL::ENTITY_SIZE);
       Log::err(s_global.SetUniform(u_model));
-      //glDrawArrays(GL_TRIANGLES, 0, 36);
+      glDrawArrays(GL_TRIANGLES, 0, 36);
     }
   }
 
@@ -500,7 +561,7 @@ void LabX5::Rendering() {
     u_model.value = glm::translate(glm::mat4(1.0f), (player.head + player.foot) * 0.5f);
     u_model.value = glm::scale(u_model.value, glm::vec3(0.5f, player.head.y - player.foot.y, 0.5f));
     Log::err(s_global.SetUniform(u_model));
-    //glDrawArrays(GL_TRIANGLES, 0, 36);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
   }
 
   // Rendering lights
@@ -512,7 +573,7 @@ void LabX5::Rendering() {
   for (int i = 0; i < LIGHT::U_POINTS_SIZE; i++) {
     u_model.value = glm::translate(glm::mat4(1.0f), u_points[i].position.value);
     Log::err(s_global.SetUniform(u_model));
-    //glDrawArrays(GL_TRIANGLES, 0, 36);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
   }
 
 
@@ -520,7 +581,7 @@ void LabX5::Rendering() {
   u_model.value = glm::translate(glm::mat4(1.0f), player.camera.GetPosition() + player.camera.GetDirection());
   u_model.value = glm::scale(u_model.value, glm::vec3(0.005f));
   Log::err(s_global.SetUniform(u_model));
-  //glDrawArrays(GL_TRIANGLES, 0, 36);
+  glDrawArrays(GL_TRIANGLES, 0, 36);
 
   a_cube.Unbind();
 
