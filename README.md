@@ -1,5 +1,4 @@
 [![demonstration](https://raw.githubusercontent.com/ekfx/LabX5/workspace/assets/photo.png)](https://raw.githubusercontent.com/ekfx/LabX5/workspace/assets/video.mp4)
-https://raw.githubusercontent.com/ekfx/LabX5/workspace/assets/video.mp4
 
 # LabX5U is the name of this Workspace.
 Workspaces are where I experiment things outside but related to the main branch. This time, I created a particle explosion and a improved data structure using and made to GPU buffers such as Uniform Buffers and Shader Storage Buffers (you can se more inside the code).
