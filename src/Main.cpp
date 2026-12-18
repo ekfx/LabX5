@@ -39,7 +39,7 @@ int main(int argc, char* argv[]) {
   Window window;
   window.Initialize(460);
   glfwWindowHint(GLFW_SAMPLES, 4);
-  window.Create("Particles", 800, 600, nullptr, nullptr);
+  window.Create("Particles", 1920, 1080, nullptr, nullptr);
 
   // creates buffers
   GL::VertexBufferObject vbo;
