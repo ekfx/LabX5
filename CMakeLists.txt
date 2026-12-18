@@ -35,7 +35,6 @@ add_executable(${PROJECT_NAME}
   src/Display.cpp
   src/Image.cpp
   src/Keyboard.cpp
-  src/LabX5.cpp
   src/Main.cpp
   src/Mouse.cpp
   src/ShaderProgram.cpp

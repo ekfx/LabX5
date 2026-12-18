@@ -19,7 +19,7 @@ enum class ERR : std::uint16_t
   // Shader
   SHADER_LINK_ERROR               = 0x0030,
   FAILED_INSERT_VALUE             = 0x0031,
-  UNIFORM_NOT_FOUND_TO_GET        = 0x0032,
+  UNIFORM_NOT_FOUND_TO_GET        = 0x0033,
   UNIFORM_NOT_FOUND_TO_SET        = 0x0033,
   SHADER_COMPILE_ERROR            = 0x0034,
   NOT_SUPPORTED_UNIFORM_TYPE      = 0x0035,

@@ -19,7 +19,9 @@ public:
     glGenBuffers(1, &id);
   }
 
-  Buffer() {};
+  Buffer() {
+    glGenBuffers(1, &id);
+  };
 
   ~Buffer() { 
     // only deletes if isnt equal to zero
@@ -27,7 +29,7 @@ public:
   }
 
   void SetTarget(const GLint& target_) {
-    target = target_;
+    if (target == 0) target = target_;
   }
 
   void Destroy() { 

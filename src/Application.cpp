@@ -3,12 +3,12 @@
 /////////////////////////////////////////////////////////////////////
 /// Callbacks
 
-void CursorPositionCallback(GLFWwindow* wnd, double x, double y) {
+inline void CursorPositionCallback(GLFWwindow* wnd, double x, double y) {
   auto* input = static_cast<InputData*>(glfwGetWindowUserPointer(wnd));
   input->mouse_.SetPosition(x, y);
 }
 
-void CursorButtonsCallback(GLFWwindow* wnd, int button, int action, int mods) {
+inline void CursorButtonsCallback(GLFWwindow* wnd, int button, int action, int mods) {
   auto* input = static_cast<InputData*>(glfwGetWindowUserPointer(wnd));
   if (action == GLFW_PRESS || action == GLFW_REPEAT) {
     input->mouse_.SetButton(button, true);
@@ -18,7 +18,7 @@ void CursorButtonsCallback(GLFWwindow* wnd, int button, int action, int mods) {
   }
 }
 
-void KeyboardCallback(GLFWwindow* wnd, int key, int scancode, int action, int mods) {
+inline void KeyboardCallback(GLFWwindow* wnd, int key, int scancode, int action, int mods) {
   auto* input = static_cast<InputData*>(glfwGetWindowUserPointer(wnd));
   if (action == GLFW_PRESS || action == GLFW_REPEAT) {
     input->keyboard_.SetKey(key, true);

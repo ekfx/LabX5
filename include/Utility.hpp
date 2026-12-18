@@ -195,4 +195,3 @@ std::vector<long long> Nearby(const std::vector<T>& array, T target, T box) {
   return list;
 }
 
-

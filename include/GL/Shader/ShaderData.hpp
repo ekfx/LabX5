@@ -5,6 +5,9 @@
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 #include "Utility.hpp"
+#include <iostream>
+
+inline size_t UNIFORM_COUNTER = 0;
 
 namespace GL {
 template<class T>
@@ -12,6 +15,16 @@ struct Uniform {
   std::string identifier;
   GLint       location;
   T           value;
+  Uniform(const std::string& identifier_) : identifier(identifier_) {}
+  Uniform() { 
+    identifier = std::string("uniform_") + std::to_string(UNIFORM_COUNTER); 
+    std::cerr << "WARNING: An uniform was not setted an identifier! It's default identifier is " << identifier << "." << std::endl;
+    UNIFORM_COUNTER++; 
+  }
+  void operator=(const T& value_) {
+    value = value_;
+    //return *this;    
+  }
 };
 
 template<class T>
